@@ -1,5 +1,7 @@
 # Linux Taskbar Window Count for GNOME Shell
 
+This repository is part of [Mt_stack](https://github.com/mikaeltorni/mt_stack), a collection of independent Linux setup projects.
+
 Linux Taskbar Window Count is a GNOME Shell extension that shows per-app window counts on taskbar icons by monitor and workspace.
 
 The default badge uses 18px text and sits at bottom-right on horizontal panels

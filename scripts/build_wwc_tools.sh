@@ -3,10 +3,10 @@
 #
 # Preference order:
 #   1. Local cargo/rustc (PATH or ~/.cargo/bin) — always run incremental
-#      `cargo build --release` then install into dist/wwc-tools.
+#      `cargo build --release --locked` then install into dist/wwc-tools.
 #   2. Existing fresh dist/wwc-tools only when cargo is unavailable and sources
 #      are not newer than the binary (offline / no-toolchain fallback).
-#   3. Docker/Podman rust:1-bookworm image when cargo is missing.
+#   3. Docker/Podman rust:1.99.1-bookworm image when cargo is missing.
 #
 # Usage:
 #   bash scripts/build_wwc_tools.sh           # build into dist/wwc-tools
@@ -23,7 +23,7 @@ WWC_LOG_COMPONENT=build_wwc_tools
 # shellcheck source=../lib/logging.sh
 source "$REPO_ROOT/lib/logging.sh"
 PRINT_ONLY=0
-RUST_IMAGE="${WWC_RUST_IMAGE:-rust:1-bookworm}"
+RUST_IMAGE="${WWC_RUST_IMAGE:-rust:1.99.1-bookworm}"
 
 usage() {
   cat >&2 <<'EOF'

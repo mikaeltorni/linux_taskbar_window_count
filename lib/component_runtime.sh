@@ -10,6 +10,46 @@ if [[ -n "${WWC_COMPONENT_RUNTIME_SOURCED:-}" ]]; then
 fi
 WWC_COMPONENT_RUNTIME_SOURCED=1
 
+# Pinned sha256 of lib/wwc_bin.sh — the one support file this runtime sources
+# dynamically. It is verified before sourcing (fail-closed) and must be
+# updated together with lib/wwc_bin.sh.
+_WWC_BIN_SHA256="e5b471a7008b0cb21f84c962b66abf8921c9adf54ca076e6b5fcb90753346c6e"
+
+# _wwc_sha256_of - compute the sha256 hex digest of one file.
+# Parameters: $1 - file path. Returns: zero and prints the digest; non-zero when no sha256 tool is available.
+_wwc_sha256_of() {
+  printf 'file=%s\n' "$1" >&2
+  local f="$1"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum -- "$f" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 -- "$f" | awk '{print $1}'
+  elif command -v openssl >/dev/null 2>&1; then
+    openssl dgst -sha256 -r -- "$f" | awk '{print $1}'
+  else
+    printf '1\n' >&2
+    return 1
+  fi
+}
+
+# _wwc_verify_pinned_file - verify one file against a pinned sha256 before it may be sourced.
+# Parameters: $1 - file path; $2 - expected 64-hex digest.
+# Returns: zero on match; non-zero (abort) on mismatch or when no sha256 tool is available (fail-closed).
+_wwc_verify_pinned_file() {
+  printf 'file=%s expected=%s\n' "$1" "$2" >&2
+  local file="$1" expected="$2" actual
+  actual="$(_wwc_sha256_of "$file")" || {
+    printf '1\n' >&2
+    return 1
+  }
+  if [[ "$actual" != "$expected" ]]; then
+    printf '1\n' >&2
+    return 1
+  fi
+  printf '0\n' >&2
+  return 0
+}
+
 # Convert one raw comma/whitespace selection without glob expansion.
 # Parameters: $1 - raw IDs. Returns: zero and _WWC_PARSED_IDS, or two for malformed spelling.
 _wwc_parse_ids() {
@@ -249,6 +289,13 @@ _wwc_selection_config() {
     manifest+=("$id=$([[ "$default" == "on" ]] && printf 1 || printf 0)")
   done
   if ! declare -F ensure_wwc_bin >/dev/null 2>&1; then
+    # Hash-verify the support file against its pin before sourcing it; abort
+    # on any mismatch (fail-closed) so unverified code is never sourced.
+    if ! _wwc_verify_pinned_file "${SCRIPT_DIR:?SCRIPT_DIR unset}/lib/wwc_bin.sh" "$_WWC_BIN_SHA256"; then
+      printf 'ERROR: sha256 mismatch for lib/wwc_bin.sh (expected %s) — refusing to source unverified support code\n' "$_WWC_BIN_SHA256" >&2
+      printf '1\n' >&2
+      return 1
+    fi
     source "${SCRIPT_DIR:?SCRIPT_DIR unset}/lib/wwc_bin.sh" || return 1
   fi
   ensure_wwc_bin || return 1

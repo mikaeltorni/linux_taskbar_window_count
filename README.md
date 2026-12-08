@@ -19,9 +19,11 @@ performed on Ubuntu 24.04.5 LTS with GNOME Shell 46 on X11.
 
 ## GNOME taskbar window-count quickstart
 
-From the checkout, list the settings exposed by the installer:
+Clone the repository and list its installer components:
 
 ```bash
+git clone https://github.com/mikaeltorni/linux_taskbar_window_count.git
+cd linux_taskbar_window_count
 bash install.sh --list-components
 ```
 

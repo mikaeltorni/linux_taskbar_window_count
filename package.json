@@ -5,5 +5,21 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.mjs"
-  }
+  },
+  "description": "Linux Taskbar Window Count is a GNOME Shell extension that shows per-app window counts on taskbar icons by monitor and workspace.",
+  "keywords": [
+    "gnome-shell-extension",
+    "taskbar",
+    "window-count",
+    "multi-monitor",
+    "workspace",
+    "ubuntu-dock",
+    "dash-to-panel"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mikaeltorni/linux_taskbar_window_count.git"
+  },
+  "homepage": "https://github.com/mikaeltorni/linux_taskbar_window_count#gnome-taskbar-window-count-quickstart"
 }

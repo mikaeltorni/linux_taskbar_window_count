@@ -670,6 +670,11 @@ assert {name: fields["on"] for name, fields in components.items()} == expected
 assert components["badge_position"]["favorite"] == 0
 PYCASE
   then PASS=$((PASS + 1)); else FAIL=$((FAIL + 1)); echo "FAIL: flag normalization must agree with installation"; fi
+  CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" WWC_BIN= run_cli_case "portable-$config" --config "$config" --export-selection
+  assert_eq "0" "$CLI_CASE_STATUS" "Portable export should accept supported flag values"
+  assert_cli_unchanged "Portable export $config"
+  assert_eq "$(cat "$TMP_DIR/cli-flags-$config.out")" "$(cat "$TMP_DIR/cli-portable-$config.out")" \
+    "Portable and native exports should agree"
 done
 CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" WWC_BIN="$REPO_ROOT/dist/wwc-tools" \
   run_cli_case flags-install --config flag-values
@@ -697,6 +702,10 @@ for config in invalid-root invalid-components invalid-component-id; do
       PASS=$((PASS + 1))
     fi
   done
+  CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" WWC_BIN= run_cli_case "$config-portable" --config "$config" --export-selection
+  assert_eq "1" "$CLI_CASE_STATUS" "Portable export should reject $config"
+  assert_file_contains "$TMP_DIR/cli-$config-portable.err" "ERROR: invalid installation config:" "Malformed portable export should report its error"
+  assert_cli_unchanged "Portable rejection $config"
 done
 
 # Simulate only the root caller boundary. All actual fixture writes remain

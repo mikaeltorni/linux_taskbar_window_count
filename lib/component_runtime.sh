@@ -278,16 +278,30 @@ _wwc_list_components() {
   done
 }
 
-# _wwc_selection_config: Resolve selected IDs or JSON through the shared parser.
+# _wwc_selection_config: Resolve selected IDs or export the same config without building.
 # Parameters: $1 - selected or export; $2 - config path (empty uses defaults).
-# Returns: native parser status, or failure when unavailable.
+# Returns: resolver status after printing selected IDs or standalone JSON.
 _wwc_selection_config() {
-  local entry id label default rest
+  printf 'operation=%s config_path=%s\n' "$1" "$2" >&2
+  local entry id label default rest status=0 repo="${ISC_REPO_NAME:-linux_taskbar_window_count}"
   local -a manifest=()
   for entry in "${ISC_COMPONENTS[@]}"; do
     IFS='|' read -r id label default rest <<<"$entry"
     manifest+=("$id=$([[ "$default" == "on" ]] && printf 1 || printf 0)")
   done
+  if [[ "$1" == export ]]; then
+    local binary="${WWC_BIN:-$SCRIPT_DIR/dist/wwc-tools}"
+    if [[ ! -x "${WWC_BIN:-}" ]] && command -v python3 >/dev/null 2>&1; then
+      python3 "$SCRIPT_DIR/lib/selection_export.py" "$repo" "$2" "${manifest[@]}" || status=$?
+    elif [[ -x "$binary" ]]; then
+      "$binary" --selection export "$repo" "$2" "${manifest[@]}" || status=$?
+    else
+      printf 'ERROR: selection export requires Python 3 or an existing wwc-tools binary\n' >&2
+      status=1
+    fi
+    printf '%s\n' "$status" >&2
+    return "$status"
+  fi
   if ! declare -F ensure_wwc_bin >/dev/null 2>&1; then
     # Hash-verify the support file against its pin before sourcing it; abort
     # on any mismatch (fail-closed) so unverified code is never sourced.
@@ -296,11 +310,12 @@ _wwc_selection_config() {
       printf '1\n' >&2
       return 1
     fi
-    source "${SCRIPT_DIR:?SCRIPT_DIR unset}/lib/wwc_bin.sh" || return 1
+    source "${SCRIPT_DIR:?SCRIPT_DIR unset}/lib/wwc_bin.sh" || { printf '1\n' >&2; return 1; }
   fi
-  ensure_wwc_bin || return 1
-  "$WWC_BIN" --selection "$1" \
-    "${ISC_REPO_NAME:-linux_taskbar_window_count}" "$2" "${manifest[@]}"
+  ensure_wwc_bin || { printf '1\n' >&2; return 1; }
+  "$WWC_BIN" --selection "$1" "$repo" "$2" "${manifest[@]}" || status=$?
+  printf '%s\n' "$status" >&2
+  return "$status"
 }
 
 # _wwc_print_help: Show installer commands supported by this repository.
@@ -415,8 +430,8 @@ _wwc_config_component_ids() {
   return 0
 }
 
-# Export the same Rust-resolved selection used for installation.
-# Parameters: $1 - normalized config name; $2 - whether a config was explicitly requested. Returns: native status and JSON output.
+# Export the normalized selection without invoking a build.
+# Parameters: $1 - normalized config name; $2 - whether a config was explicitly requested. Returns: resolver status and JSON output.
 _wwc_export_selection() {
   printf 'config_name=%s explicit=%s\n' "$1" "$2" >&2
   local path="" status=0

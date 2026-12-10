@@ -17,7 +17,7 @@ source "$ROOT/lib/component_runtime.sh"
 # Simulate an unavailable native builder, preserving the original fixture data.
 # Parameters: none. Returns: failure without side effects.
 ensure_wwc_bin() { return 1; }
-if _wwc_selection_config export '' > "$fixture/out" 2> "$fixture/err"; then exit 1; fi
+if _wwc_selection_config selected '' > "$fixture/out" 2> "$fixture/err"; then exit 1; fi
 [[ ! -e "$WWC_PYTHON_SENTINEL" ]]
 # The standalone runtime must load its native resolver when not already sourced.
 unset -f ensure_wwc_bin
@@ -25,4 +25,4 @@ WWC_BIN="$ROOT/target/release/wwc-tools"
 for round in 1 2; do
   [[ "$(_wwc_selection_config selected '')" == first ]]
 done
-printf 'Native selection refuses interpreter fallback and repeats expected flags\n'
+printf 'Install selection keeps the native resolver and repeats expected flags\n'

@@ -1,4 +1,5 @@
 """Check common owner CLI grammar and read-only metadata in an isolated home."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -15,7 +16,7 @@ with tempfile.TemporaryDirectory(prefix='public-owner-cli-') as directory:
     getent = tools/'getent'
     getent.write_text('#!/bin/bash\nprintf "%s:x:%s:%s::%s:/bin/bash\\n" "$USER" "$(id -u)" "$(id -g)" "$HOME"\n')
     getent.chmod(0o755)
-    for name in ('curl','wget','cargo','sudo','apt','apt-get','gsettings','dconf','systemctl','gnome-extensions','xdotool','pkill','killall'):
+    for name in ('curl','wget','cargo','docker','podman','sudo','apt','apt-get','gsettings','dconf','systemctl','gnome-extensions','xdotool','pkill','killall'):
         command = tools/name
         command.write_text('''#!/bin/bash
 case "${0##*/}:$*" in
@@ -38,6 +39,15 @@ exit 97
     result = subprocess.run([*public,'--detect'],env=env,text=True,capture_output=True,timeout=30)
     assert result.returncode == 0, (result.stdout,result.stderr)
     assert set(result.stdout.splitlines()) == {identifier+'\tabsent' for identifier in ids}, result.stdout
+    expected_defaults = {row[0]: int(row[2] == 'on') for row in fields}
+    for options, expected in (([], expected_defaults), (['--config','empty'], dict.fromkeys(ids, 0))):
+        result = subprocess.run([*public,'--export-selection',*options],env=env,text=True,capture_output=True,timeout=30)
+        assert result.returncode == 0, (options, result.stdout, result.stderr)
+        document = json.loads(result.stdout)
+        assert document['schema_version'] == 1 and document['scope'] == 'standalone', document
+        assert document['repo'] == 'linux_taskbar_window_count', document
+        assert {key: value['on'] for key, value in document['components'].items()} == expected, document
+        assert not marker.exists() and not list(home.iterdir()), (options, list(home.iterdir()))
     assert not marker.exists(), marker.read_text() if marker.exists() else ''
     for arguments in (['--list-components','--unknown-mode'], ['--detect','--default'],
                       ['--default','--all'], ['--select'], ['--uninstall'], ['--reconfigure'],

@@ -289,9 +289,10 @@ selection JSON and can be built with Cargo 1.75 or newer. `glib-compile-schemas`
 (package `libglib2.0-bin`) enables live settings and the preferences dialog.
 `Cargo.lock` uses format 3 so Ubuntu 24.04's packaged Cargo 1.75 can read it.
 Docker/Podman can build `wwc-tools` when Cargo is unavailable; an existing fresh
-helper binary also works without a toolchain. JavaScript tests require Node.js
-18.19 or newer, and the installer tests require Python 3; neither is needed to
-run the extension or installer.
+helper binary also works without a toolchain. `--export-selection` uses Python 3
+or an available native helper and performs no build, including with a named
+configuration. JavaScript tests require Node.js 18.19 or newer, and the
+installer tests require Python 3. The extension requires neither runtime.
 
 If `glib-compile-schemas` is missing, the core deploy still completes and the
 extension falls back to its built-in defaults. The extension metadata declares

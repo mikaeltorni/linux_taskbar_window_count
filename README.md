@@ -161,12 +161,32 @@ WWC_SCHEMA_DIR="$HOME/.local/share/gnome-shell/extensions/workspace-window-count
 gsettings --schemadir "$WWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count badge-position 'top-right'
 gsettings --schemadir "$WWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count count-threshold 1
 gsettings --schemadir "$WWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count count-all-workspaces true
+gsettings --schemadir "$WWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count badge-text-color '#000000'
+gsettings --schemadir "$WWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count badge-background-color 'rgba(0,0,0,0.6)'
 gsettings --schemadir "$WWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count badge-font-size 24
 ```
 
+Full key reference for schema
+`org.gnome.shell.extensions.workspace-window-count`:
+
+| Key | Type | Range | Default |
+| --- | --- | --- | --- |
+| `badge-position` | enum `top-left`/`top-right`/`bottom-left`/`bottom-right` | — | `'bottom-right'` (adapts to `bottom-left` on vertical panels) |
+| `count-threshold` | int | 1–999 | `2` |
+| `count-all-workspaces` | bool | — | `false` |
+| `badge-text-color` | string (color) | — | `'#ffffff'` |
+| `badge-background-color` | string (color) | — | `'transparent'` |
+| `badge-font-size` | int | 6–64 | `18` |
+
 Settings apply **live** with no Shell reload. If the GSettings schema is not
 available (e.g. it failed to compile), the extension falls back to its built-in
-defaults so the badge still works.
+defaults so the badge still works. The extension registers **no keyboard
+shortcuts** — the badge is passive.
+
+Build/diagnostic environment overrides: `WWC_BIN` selects a prebuilt
+`wwc-tools` binary, `WWC_RUST_IMAGE` (default `rust:1.99.1-bookworm`) selects
+the container image for the build fallback, and `WWC_LOG_DIR` / `WWC_INSTALL_LOG`
+redirect helper and installer logs.
 
 ## GNOME Shell extension deployment
 

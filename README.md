@@ -188,6 +188,23 @@ Build/diagnostic environment overrides: `WWC_BIN` selects a prebuilt
 the container image for the build fallback, and `WWC_LOG_DIR` / `WWC_INSTALL_LOG`
 redirect helper and installer logs.
 
+### Environment variables
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `WWC_BADGE_POSITION` | `bottom-right` | Badge corner (enum of the schema). |
+| `WWC_COUNT_THRESHOLD` | `2` | Minimum window count to show the badge (1–999). |
+| `WWC_COUNT_ALL_WORKSPACES` | `false` | Count across all workspaces. |
+| `WWC_BADGE_TEXT_COLOR` | `#ffffff` | Numeral color. |
+| `WWC_BADGE_BACKGROUND_COLOR` | `transparent` | Badge background. |
+| `WWC_BADGE_FONT_SIZE` | `18` | Font size px (6–64). |
+| `WWC_SCHEMA_DIR` | installed extension `schemas/` | Schema dir for manual `gsettings --schemadir` calls. |
+| `WWC_BIN` | repo `dist/wwc-tools` | Prebuilt helper binary. |
+| `WWC_RUST_IMAGE` | `rust:1.99.1-bookworm` | Container image for the build fallback. |
+| `WWC_LOG_DIR` / `WWC_INSTALL_LOG` | repo `.log/` | Helper/installer log locations. |
+| `ISC_RECEIPT_DIR` | `~/.local/state/isc/receipts` | Install-receipt root. |
+| `MT_STACK_VM_TEST` | unset | `1` enables the VM badge checks in tests. |
+
 ## GNOME Shell extension deployment
 
 The installer deploys extension files from `workspace-window-count@local/` to:

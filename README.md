@@ -35,6 +35,7 @@ to apply its default badge to the current workspace.
 
 ## Contents
 
+- [Requirements](#requirements)
 - [Repository dependencies](#repository-dependencies)
 - [Install the extension](#install-the-gnome-shell-window-count-extension)
 - [Window-count badge components](#window-count-badge-components)
@@ -49,6 +50,12 @@ to apply its default badge to the current workspace.
 - [Detect, reconfigure, and uninstall](#detect-reconfigure-and-uninstall)
 - [Frequently asked questions](#frequently-asked-questions)
 - [License and disclaimer](#license-and-disclaimer)
+
+## Requirements
+
+- **Tested on:** Ubuntu 24.04.5 LTS (x86_64) with GNOME Shell 46 on X11 — the workstation VM used for verification.
+- GNOME Shell 45–50 (extension `metadata.json`)
+- Rust 1.75+ for the helper binary — `Cargo.lock` uses format 3 so Ubuntu 24.04's packaged cargo 1.75 can read it
 
 ## Repository dependencies
 

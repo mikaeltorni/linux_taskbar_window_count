@@ -19,11 +19,11 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 DIST_DIR="$REPO_ROOT/dist"
 DIST_BIN="$DIST_DIR/wwc-tools"
 TARGET_BIN="$REPO_ROOT/target/release/wwc-tools"
-WWC_LOG_COMPONENT=build_wwc_tools
+TWC_LOG_COMPONENT=build_wwc_tools
 # shellcheck source=../lib/logging.sh
 source "$REPO_ROOT/lib/logging.sh"
 PRINT_ONLY=0
-RUST_IMAGE="${WWC_RUST_IMAGE:-rust:1.99.1-bookworm}"
+RUST_IMAGE="${TWC_RUST_IMAGE:-rust:1.99.1-bookworm}"
 
 usage() {
   cat >&2 <<'EOF'

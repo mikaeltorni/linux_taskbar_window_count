@@ -142,10 +142,10 @@ are **default-on**, so a plain install reproduces the built-in behavior.
 
 | Component id | What it configures | Default | Env override |
 |---|---|---|---|
-| `badge_position` | Corner the badge sits in | `bottom-right` (bottom-left on vertical panels) | `WWC_BADGE_POSITION` |
-| `count_threshold` | Minimum window count to show the badge | `2` | `WWC_COUNT_THRESHOLD` |
-| `workspace_scope` | Count current workspace only vs. all workspaces | current only (`false`) | `WWC_COUNT_ALL_WORKSPACES` |
-| `badge_appearance` | Badge text/background color and font size | `#ffffff` / `transparent` / `18` | `WWC_BADGE_TEXT_COLOR`, `WWC_BADGE_BACKGROUND_COLOR`, `WWC_BADGE_FONT_SIZE` |
+| `badge_position` | Corner the badge sits in | `bottom-right` (bottom-left on vertical panels) | `TWC_BADGE_POSITION` |
+| `count_threshold` | Minimum window count to show the badge | `2` | `TWC_COUNT_THRESHOLD` |
+| `workspace_scope` | Count current workspace only vs. all workspaces | current only (`false`) | `TWC_COUNT_ALL_WORKSPACES` |
+| `badge_appearance` | Badge text/background color and font size | `#ffffff` / `transparent` / `18` | `TWC_BADGE_TEXT_COLOR`, `TWC_BADGE_BACKGROUND_COLOR`, `TWC_BADGE_FONT_SIZE` |
 
 The `bottom-right` setting adapts to the orientation of Dash to Panel, Ubuntu
 Dock, and Dash to Dock. Other corner choices retain their literal placement.
@@ -164,13 +164,13 @@ gnome-extensions prefs workspace-window-count@local
 For command-line settings, point GSettings at the installed extension's schema:
 
 ```bash
-WWC_SCHEMA_DIR="$HOME/.local/share/gnome-shell/extensions/workspace-window-count@local/schemas"
-gsettings --schemadir "$WWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count badge-position 'top-right'
-gsettings --schemadir "$WWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count count-threshold 1
-gsettings --schemadir "$WWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count count-all-workspaces true
-gsettings --schemadir "$WWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count badge-text-color '#000000'
-gsettings --schemadir "$WWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count badge-background-color 'rgba(0,0,0,0.6)'
-gsettings --schemadir "$WWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count badge-font-size 24
+TWC_SCHEMA_DIR="$HOME/.local/share/gnome-shell/extensions/workspace-window-count@local/schemas"
+gsettings --schemadir "$TWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count badge-position 'top-right'
+gsettings --schemadir "$TWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count count-threshold 1
+gsettings --schemadir "$TWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count count-all-workspaces true
+gsettings --schemadir "$TWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count badge-text-color '#000000'
+gsettings --schemadir "$TWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count badge-background-color 'rgba(0,0,0,0.6)'
+gsettings --schemadir "$TWC_SCHEMA_DIR" set org.gnome.shell.extensions.workspace-window-count badge-font-size 24
 ```
 
 Full key reference for schema
@@ -190,27 +190,42 @@ available (e.g. it failed to compile), the extension falls back to its built-in
 defaults so the badge still works. The extension registers **no keyboard
 shortcuts** — the badge is passive.
 
-Build/diagnostic environment overrides: `WWC_BIN` selects a prebuilt
-`wwc-tools` binary, `WWC_RUST_IMAGE` (default `rust:1.99.1-bookworm`) selects
-the container image for the build fallback, and `WWC_LOG_DIR` / `WWC_INSTALL_LOG`
+Build/diagnostic environment overrides: `TWC_BIN` selects a prebuilt
+`wwc-tools` binary, `TWC_RUST_IMAGE` (default `rust:1.99.1-bookworm`) selects
+the container image for the build fallback, and `TWC_LOG_DIR` / `TWC_INSTALL_LOG`
 redirect helper and installer logs.
 
-### Environment variables
+## Environment variables
 
-| Variable | Default | Effect |
-| --- | --- | --- |
-| `WWC_BADGE_POSITION` | `bottom-right` | Badge corner (enum of the schema). |
-| `WWC_COUNT_THRESHOLD` | `2` | Minimum window count to show the badge (1–999). |
-| `WWC_COUNT_ALL_WORKSPACES` | `false` | Count across all workspaces. |
-| `WWC_BADGE_TEXT_COLOR` | `#ffffff` | Numeral color. |
-| `WWC_BADGE_BACKGROUND_COLOR` | `transparent` | Badge background. |
-| `WWC_BADGE_FONT_SIZE` | `18` | Font size px (6–64). |
-| `WWC_SCHEMA_DIR` | installed extension `schemas/` | Schema dir for manual `gsettings --schemadir` calls. |
-| `WWC_BIN` | repo `dist/wwc-tools` | Prebuilt helper binary. |
-| `WWC_RUST_IMAGE` | `rust:1.99.1-bookworm` | Container image for the build fallback. |
-| `WWC_LOG_DIR` / `WWC_INSTALL_LOG` | repo `.log/` | Helper/installer log locations. |
-| `ISC_RECEIPT_DIR` | `~/.local/state/isc/receipts` | Install-receipt root. |
-| `MT_STACK_VM_TEST` | unset | `1` enables the VM badge checks in tests. |
+All environment variables owned by this repository use the `TWC_` prefix
+(**T**askbar **W**indow **C**ount). `install.sh` prints a notice when any of
+them is already set in the current environment, a shell rc file,
+`/etc/environment`, or the systemd user environment.
+
+| Variable | Meaning | Default | Read / written |
+| --- | --- | --- | --- |
+| `TWC_BADGE_POSITION` | Badge corner (enum of the schema) | `bottom-right` | read by `lib/window_count_setup.sh` (`wwc_configure_position`) |
+| `TWC_COUNT_THRESHOLD` | Minimum window count to show the badge (1–999) | `2` | read by `lib/window_count_setup.sh` (`wwc_configure_threshold`) |
+| `TWC_COUNT_ALL_WORKSPACES` | Count across all workspaces | `false` | read by `lib/window_count_setup.sh` (`wwc_configure_workspace_scope`) |
+| `TWC_BADGE_TEXT_COLOR` | Numeral color | `#ffffff` | read by `lib/window_count_setup.sh` (`wwc_configure_appearance`) |
+| `TWC_BADGE_BACKGROUND_COLOR` | Badge background color | `transparent` | read by `lib/window_count_setup.sh` (`wwc_configure_appearance`) |
+| `TWC_BADGE_FONT_SIZE` | Font size px (6–64) | `18` | read by `lib/window_count_setup.sh` (`wwc_configure_appearance`) |
+| `TWC_SCHEMA_DIR` | Schema dir for manual `gsettings --schemadir` calls | installed extension `schemas/` | documented override for CLI use |
+| `TWC_BIN` | Prebuilt `wwc-tools` binary path | repo `dist/wwc-tools` | read/exported by `lib/wwc_bin.sh`, `lib/component_runtime.sh` |
+| `TWC_RUST_IMAGE` | Container image for the build fallback | `rust:1.99.1-bookworm` | read by `scripts/build_wwc_tools.sh` |
+| `TWC_LOG_DIR` | Centralized Bash log directory | repo `.log/` | read by `lib/logging.sh` and `src/logging.rs` (was `TASKBAR_WINDOW_COUNT_LOG_DIR`) |
+| `TWC_INSTALL_LOG` | Installer log file | `$TWC_LOG_DIR/install.log` | read by `lib/logging.sh` |
+| `TWC_LOG_COMPONENT` | Label for stderr log lines | `linux_taskbar_window_count` | read by `lib/logging.sh` |
+| `TWC_LOGGING_SH_LOADED` | Source guard for `lib/logging.sh` | unset | read by `lib/logging.sh` |
+| `TWC_EXTENSION_UUID` | GNOME Shell extension UUID | `workspace-window-count@local` | read/exported by `install.sh`, `lib/window_count_setup.sh` |
+| `TWC_SCHEMA_ID` | GSettings schema ID of the extension | `org.gnome.shell.extensions.workspace-window-count` | read/exported by `install.sh`, `lib/window_count_setup.sh` |
+| `TWC_ENABLED_EXTENSIONS_SCHEMA` | Schema holding the enabled-extensions list | `org.gnome.shell` | read/exported by `install.sh`, `lib/window_count_setup.sh` |
+| `TWC_ENABLED_EXTENSIONS_KEY` | Key holding the enabled-extensions list | `enabled-extensions` | read/exported by `install.sh`, `lib/window_count_setup.sh` |
+
+Not owned by this repository (kept as-is): `ISC_RECEIPT_DIR`
+(installer-framework receipt root, default `~/.local/state/isc/receipts`),
+`MT_STACK_VM_TEST` (`1` enables the VM badge checks in tests), and generic
+system/toolchain variables (`PATH`, `HOME`, `XDG_*`, `CARGO_HOME`, …).
 
 ## GNOME Shell extension deployment
 

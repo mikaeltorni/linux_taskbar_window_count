@@ -56,7 +56,7 @@ fn cli_writes_log_under_configured_dir() {
     let output = bin()
         .arg("workspace-window-count@local")
         .env("CURRENT", "[]")
-        .env("TASKBAR_WINDOW_COUNT_LOG_DIR", &dir.0)
+        .env("TWC_LOG_DIR", &dir.0)
         .output()
         .expect("run wwc-tools");
     assert!(output.status.success());

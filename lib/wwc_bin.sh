@@ -5,14 +5,14 @@
 # Builds the binary on demand via scripts/build_wwc_tools.sh.
 #
 # Public functions:
-#   ensure_wwc_bin  — build/locate dist/wwc-tools; sets WWC_BIN
+#   ensure_wwc_bin  — build/locate dist/wwc-tools; sets TWC_BIN
 #   wwc_bin         — ensure_wwc_bin then run it with "$@"
 
-# ensure_wwc_bin — Locate or build dist/wwc-tools; export WWC_BIN.
+# ensure_wwc_bin — Locate or build dist/wwc-tools; export TWC_BIN.
 ensure_wwc_bin() {
   local build_script bin
   build_script="${SCRIPT_DIR:?SCRIPT_DIR unset}/scripts/build_wwc_tools.sh"
-  if [ -n "${WWC_BIN:-}" ] && [ -x "$WWC_BIN" ]; then
+  if [ -n "${TWC_BIN:-}" ] && [ -x "$TWC_BIN" ]; then
     return 0
   fi
   if [ ! -x "$build_script" ]; then
@@ -24,12 +24,12 @@ ensure_wwc_bin() {
     return 1
   fi
   bin="$(bash "$build_script" --print)" || return 1
-  WWC_BIN="$bin"
-  export WWC_BIN
+  TWC_BIN="$bin"
+  export TWC_BIN
 }
 
 # wwc_bin — Run the helper CLI.
 wwc_bin() {
   ensure_wwc_bin || return 1
-  "$WWC_BIN" "$@"
+  "$TWC_BIN" "$@"
 }

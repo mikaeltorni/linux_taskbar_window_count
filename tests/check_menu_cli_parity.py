@@ -88,7 +88,7 @@ printf '\\n' >> "$EFFECTS"
         env = dict(PATH=str(tools)+':/usr/local/bin:/usr/bin:/bin',HOME=str(home),USER=os.environ.get('USER','mk'),
                    XDG_STATE_HOME=str(home/'state'), XDG_CONFIG_HOME=str(home/'.config'),
                    XDG_CACHE_HOME=str(home/'cache'), EFFECTS=str(effects),TERM='xterm',
-                   WWC_BIN=str(ROOT/'dist/wwc-tools'), WWC_BADGE_POSITION='top-right',WWC_COUNT_THRESHOLD='2')
+                   TWC_BIN=str(ROOT/'dist/wwc-tools'), TWC_BADGE_POSITION='top-right',TWC_COUNT_THRESHOLD='2')
         cases.append((home,effects,env))
     cli,menu,cancel,defaults = cases
     result = subprocess.run(['bash',str(CHECKOUT/'install.sh'),'--select','badge_position,count_threshold'],env=cli[2],text=True,capture_output=True)
@@ -119,7 +119,7 @@ printf '\\n' >> "$EFFECTS"
     assert result.returncode == 0,(result.stdout,result.stderr)
     assert set(result.stdout.splitlines()) == {f'{name}\tinstalled' for name in
         ('badge_position','count_threshold','workspace_scope','badge_appearance')},result.stdout
-    cancel[2].pop('WWC_BIN')
+    cancel[2].pop('TWC_BIN')
     build_attempt = temporary/'cancel-build-attempt'
     cancel[2]['BUILD_ATTEMPT'] = str(build_attempt)
     builder = CHECKOUT/'scripts/build_wwc_tools.sh'

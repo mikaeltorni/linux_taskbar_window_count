@@ -48,37 +48,49 @@ export TARGET_USER TARGET_UID TARGET_HOME SCRIPT_DIR RUNTIME_DIR USER_BUS \
   DISPLAY_VAL TWC_EXTENSION_UUID EXTENSION_SRC EXTENSION_DST TWC_SCHEMA_ID \
   TWC_ENABLED_EXTENSIONS_SCHEMA TWC_ENABLED_EXTENSIONS_KEY
 
+# TWC_ENV_VARS - repo-owned environment variables that get an already-exists
+# notice on mutating installer runs.
+TWC_ENV_VARS="TWC_BIN TWC_RUST_IMAGE TWC_LOG_DIR TWC_INSTALL_LOG TWC_LOG_COMPONENT TWC_COUNT_THRESHOLD TWC_COUNT_ALL_WORKSPACES TWC_BADGE_POSITION TWC_BADGE_TEXT_COLOR TWC_BADGE_BACKGROUND_COLOR TWC_BADGE_FONT_SIZE TWC_SCHEMA_DIR TWC_EXTENSION_UUID TWC_SCHEMA_ID"
+
 # twc_env_notice VAR - Print a notice when a repo-owned environment variable is
-# already present in the user's system (current environment, shell rc files,
-# /etc/environment, or the systemd user environment) so a silent override is
-# never surprising.
+# already present in the current (exported) environment, a shell rc file, or
+# /etc/environment, so a silent override is never surprising. Sets
+# TWC_ENV_FOUND=1 when anything was found.
 twc_env_notice() {
   local var="$1" rc value
-  if [ -n "${!var:-}" ]; then
-    printf 'Notice: %s already exists in the current environment (%s) - the installer will honor it\n' "$var" "${!var}" >&2
+  value="$(printenv "$var" 2>/dev/null || true)"
+  if [ -n "$value" ]; then
+    printf 'Notice: %s already exists in the current environment (%s) - the installer will honor it\n' "$var" "$value" >&2
+    TWC_ENV_FOUND=1
   fi
   for rc in "$TARGET_HOME/.bashrc" "$TARGET_HOME/.profile" "$TARGET_HOME/.zshrc" /etc/environment; do
     if [ -f "$rc" ] && grep -qE "^[[:space:]]*(export[[:space:]]+)?$var=" "$rc"; then
       value="$(grep -E "^[[:space:]]*(export[[:space:]]+)?$var=" "$rc" | tail -n1 | cut -d= -f2-)"
       printf 'Notice: %s already exists in %s (%s) - the installer will keep/honor the environment value\n' "$var" "$rc" "$value" >&2
+      TWC_ENV_FOUND=1
     fi
   done
-  if command -v systemctl >/dev/null 2>&1; then
-    if systemctl --user show-environment 2>/dev/null | grep -qE "^$var="; then
-      value="$(systemctl --user show-environment 2>/dev/null | grep -E "^$var=" | tail -n1 | cut -d= -f2-)"
-      printf 'Notice: %s already exists in the systemd user environment (%s) - the installer will keep/honor it\n' "$var" "$value" >&2
-    fi
-  fi
 }
 # twc_env_notice_all - Print the already-exists notices for every repo-owned
-# environment variable. Called by lib/component_runtime.sh only on mutating
+# variable; when one is already present, also probe the systemd user
+# environment once. Called by lib/component_runtime.sh only on mutating
 # invocations, after argument validation, so read-only queries stay
 # side-effect free.
 twc_env_notice_all() {
-  local var
-  for var in TWC_BIN TWC_RUST_IMAGE TWC_LOG_DIR TWC_INSTALL_LOG TWC_LOG_COMPONENT TWC_COUNT_THRESHOLD TWC_COUNT_ALL_WORKSPACES TWC_BADGE_POSITION TWC_BADGE_TEXT_COLOR TWC_BADGE_BACKGROUND_COLOR TWC_BADGE_FONT_SIZE TWC_SCHEMA_DIR TWC_EXTENSION_UUID TWC_SCHEMA_ID; do
+  local var value sysenv
+  TWC_ENV_FOUND=0
+  for var in $TWC_ENV_VARS; do
     twc_env_notice "$var"
   done
+  if [ "$TWC_ENV_FOUND" -eq 1 ] && command -v systemctl >/dev/null 2>&1; then
+    sysenv="$(systemctl --user show-environment 2>/dev/null || true)"
+    for var in $TWC_ENV_VARS; do
+      value="$(printf '%s\n' "$sysenv" | grep -E "^$var=" | tail -n1 | cut -d= -f2- || true)"
+      if [ -n "$value" ]; then
+        printf 'Notice: %s already exists in the systemd user environment (%s) - the installer will keep/honor it\n' "$var" "$value" >&2
+      fi
+    done
+  fi
 }
 
 source "$SCRIPT_DIR/lib/logging.sh"

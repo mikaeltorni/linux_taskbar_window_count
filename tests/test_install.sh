@@ -12,7 +12,7 @@ trap cleanup EXIT
 BIN_DIR="$TMP_DIR/bin"
 STATE_FILE="$TMP_DIR/gsettings-state"
 TARGET_HOME="$TMP_DIR/home"
-EXTENSION_UUID="workspace-window-count@local"
+TWC_EXTENSION_UUID="workspace-window-count@local"
 # Use the invoking account so install checks work on developer machines and VMs.
 TEST_TARGET_USER="${SUDO_USER:-$(id -un)}"
 export TEST_TARGET_USER
@@ -109,8 +109,8 @@ while (($#)); do
       ;;
   esac
 done
-if [[ -n "${WWC_TEST_SUDO_LOG:-}" ]]; then
-  printf '%s\n' "${args[*]}" >>"$WWC_TEST_SUDO_LOG"
+if [[ -n "${TWC_TEST_SUDO_LOG:-}" ]]; then
+  printf '%s\n' "${args[*]}" >>"$TWC_TEST_SUDO_LOG"
 fi
 exec "${args[@]}"
 EOF
@@ -156,7 +156,7 @@ else
   PASS=$((PASS + 1))
 fi
 LOGGER_DIR="$TMP_DIR/build-logger"
-TASKBAR_WINDOW_COUNT_LOG_DIR="$LOGGER_DIR" WWC_LOG_COMPONENT=build_wwc_tools \
+TWC_LOG_DIR="$LOGGER_DIR" TWC_LOG_COMPONENT=build_wwc_tools \
   bash -c 'source "$1"; wwc_log_stderr INFO "build logger probe"; wwc_log_stderr ERROR "build logger error probe"' \
   _ "$REPO_ROOT/lib/logging.sh" >"$TMP_DIR/build-logger.stdout" \
   2>"$TMP_DIR/build-logger.stderr"
@@ -193,7 +193,7 @@ if ! PATH="$BIN_DIR:$PATH" SUDO_USER="$TEST_TARGET_USER" DISPLAY=:99 \
 else
   PASS=$((PASS + 1))
 fi
-assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/extension.js" "Standalone installation should deploy the extension without the private framework"
+assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/extension.js" "Standalone installation should deploy the extension without the private framework"
 if [ -s "$GIT_CALL_LOG" ]; then
   FAIL=$((FAIL + 1))
   echo "FAIL: standalone installation should not fetch the private shared framework"
@@ -211,20 +211,20 @@ else
   echo "FAIL: install banner should appear once"
 fi
 
-assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/extension.js" "Should deploy extension.js"
-assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/badgeLifecycle.js" "Should deploy badgeLifecycle.js"
-assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/windowDiscovery.js" "Should deploy windowDiscovery.js"
-assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/metadata.json" "Should deploy metadata.json"
-assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/stylesheet.css" "Should deploy stylesheet.css"
-assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/metadata.json" "\"uuid\": \"$EXTENSION_UUID\"" "metadata.json should carry the right uuid"
-assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/metadata.json" "configurable badge" "metadata should describe configurable badge behavior"
-assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/badgeLifecycle.js" "wwc-badge" "badgeLifecycle.js should reference the badge style class"
-assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/badgeLifecycle.js" "export function resolveBadgePosition" "Installed badge lifecycle should include vertical-panel positioning"
-assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/extension.js" "resolveBadgePosition(this._config.position, delegate)" "Installed extension should resolve badge position per panel"
-assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/prefs.js" "Should deploy prefs.js settings UI"
-assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/schemas/org.gnome.shell.extensions.workspace-window-count.gschema.xml" "Should deploy the GSettings schema"
-assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/schemas/gschemas.compiled" "Should compile the GSettings schema"
-assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/metadata.json" "settings-schema" "metadata.json should declare its settings-schema"
+assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/extension.js" "Should deploy extension.js"
+assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/badgeLifecycle.js" "Should deploy badgeLifecycle.js"
+assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/windowDiscovery.js" "Should deploy windowDiscovery.js"
+assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/metadata.json" "Should deploy metadata.json"
+assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/stylesheet.css" "Should deploy stylesheet.css"
+assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/metadata.json" "\"uuid\": \"$TWC_EXTENSION_UUID\"" "metadata.json should carry the right uuid"
+assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/metadata.json" "configurable badge" "metadata should describe configurable badge behavior"
+assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/badgeLifecycle.js" "wwc-badge" "badgeLifecycle.js should reference the badge style class"
+assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/badgeLifecycle.js" "export function resolveBadgePosition" "Installed badge lifecycle should include vertical-panel positioning"
+assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/extension.js" "resolveBadgePosition(this._config.position, delegate)" "Installed extension should resolve badge position per panel"
+assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/prefs.js" "Should deploy prefs.js settings UI"
+assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/schemas/org.gnome.shell.extensions.workspace-window-count.gschema.xml" "Should deploy the GSettings schema"
+assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/schemas/gschemas.compiled" "Should compile the GSettings schema"
+assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/metadata.json" "settings-schema" "metadata.json should declare its settings-schema"
 assert_file_exists "$REPO_ROOT/.log/install.log" "Installer should write a centralized Bash log"
 assert_file_contains "$REPO_ROOT/.log/install.log" "Deploying workspace-window-count@local GNOME Shell extension" "Installer log should include deployment state"
 assert_file_contains "$REPO_ROOT/.log/install.log" "ENTER install_window_count_extension" "Installer log should trace top-level install function"
@@ -244,12 +244,12 @@ done
 assert_file_contains "$SET_LOG" "badge-position	'bottom-right'" "Default badge-position should preserve bottom-right"
 assert_file_contains "$SET_LOG" "count-threshold	2" "Default count-threshold should preserve 2"
 assert_file_contains "$SET_LOG" $'badge-font-size\t18' "Default install should apply the larger 18px badge"
-INSTALLED_SCHEMA_DIR="$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/schemas"
+INSTALLED_SCHEMA_DIR="$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/schemas"
 assert_eq "18" "$(GSETTINGS_BACKEND=memory gsettings --schemadir "$INSTALLED_SCHEMA_DIR" get org.gnome.shell.extensions.workspace-window-count badge-font-size)" "Compiled schema should default to 18px even without the appearance component"
-assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/stylesheet.css" "font-size: 18px;" "Installed stylesheet should use the larger default size"
-assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/extension.js" "fontSize: 18" "Missing-schema fallback should use the larger default size"
+assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/stylesheet.css" "font-size: 18px;" "Installed stylesheet should use the larger default size"
+assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/extension.js" "fontSize: 18" "Missing-schema fallback should use the larger default size"
 case "$(cat "$STATE_FILE")" in
-  *"$EXTENSION_UUID"*) PASS=$((PASS + 1)) ;;
+  *"$TWC_EXTENSION_UUID"*) PASS=$((PASS + 1)) ;;
   *) FAIL=$((FAIL + 1)); echo "FAIL: Should enable extension via enabled-extensions (got '$(cat "$STATE_FILE")')";;
 esac
 case "$(cat "$STATE_FILE")" in
@@ -258,8 +258,8 @@ case "$(cat "$STATE_FILE")" in
 esac
 
 PATH="$BIN_DIR:$PATH" SUDO_USER="$TEST_TARGET_USER" DISPLAY=:99 bash "$REPO_ROOT/install.sh" >"$TMP_DIR/install-2.out" 2>"$TMP_DIR/install-2.err" || FAIL=$((FAIL + 1))
-WWC_OCCURRENCES="$(printf '%s' "$(cat "$STATE_FILE")" | grep -o "$EXTENSION_UUID" | wc -l | tr -d ' ')"
-assert_eq "1" "$WWC_OCCURRENCES" "Re-running should not duplicate the enabled entry"
+TWC_OCCURRENCES="$(printf '%s' "$(cat "$STATE_FILE")" | grep -o "$TWC_EXTENSION_UUID" | wc -l | tr -d ' ')"
+assert_eq "1" "$TWC_OCCURRENCES" "Re-running should not duplicate the enabled entry"
 
 GSETTINGS_FAIL_SET=1 PATH="$BIN_DIR:$PATH" SUDO_USER="$TEST_TARGET_USER" DISPLAY=:99 bash "$REPO_ROOT/install.sh" >"$TMP_DIR/install-gsettings-fail.out" 2>"$TMP_DIR/install-gsettings-fail.err" || FAIL=$((FAIL + 1))
 assert_file_contains "$TMP_DIR/install-gsettings-fail.out" "WARN: Could not update GNOME enabled-extensions" "GSettings enable failure should be visible without aborting install"
@@ -296,7 +296,7 @@ PATH="$BIN_DIR:$PATH" SUDO_USER="$TEST_TARGET_USER" DISPLAY=:99 bash "$REPO_ROOT
 for ID in badge_position count_threshold workspace_scope badge_appearance; do
   assert_file_contains "$TMP_DIR/list.out" "$ID" "--list-components should list $ID"
 done
-if [ -e "$LIST_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID" ]; then
+if [ -e "$LIST_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID" ]; then
   FAIL=$((FAIL + 1)); echo "FAIL: --list-components should not deploy the extension"
 else
   PASS=$((PASS + 1))
@@ -315,9 +315,9 @@ exec /usr/bin/getent "\$@"
 EOF
 chmod +x "$BIN_DIR/getent"
 : >"$SET_LOG"
-WWC_COUNT_THRESHOLD=5 PATH="$BIN_DIR:$PATH" SUDO_USER="$TEST_TARGET_USER" DISPLAY=:99 bash "$REPO_ROOT/install.sh" --select count_threshold >"$TMP_DIR/select.out" 2>/dev/null || FAIL=$((FAIL + 1))
-assert_file_exists "$SELECT_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/extension.js" "--select should still run the unconditional core deploy"
-assert_file_contains "$SET_LOG" "count-threshold	5" "--select count_threshold with WWC_COUNT_THRESHOLD=5 should write 5"
+TWC_COUNT_THRESHOLD=5 PATH="$BIN_DIR:$PATH" SUDO_USER="$TEST_TARGET_USER" DISPLAY=:99 bash "$REPO_ROOT/install.sh" --select count_threshold >"$TMP_DIR/select.out" 2>/dev/null || FAIL=$((FAIL + 1))
+assert_file_exists "$SELECT_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/extension.js" "--select should still run the unconditional core deploy"
+assert_file_contains "$SET_LOG" "count-threshold	5" "--select count_threshold with TWC_COUNT_THRESHOLD=5 should write 5"
 if grep -Fq "	badge-position	" "$SET_LOG"; then
   FAIL=$((FAIL + 1)); echo "FAIL: --select count_threshold should not write badge-position"
 else
@@ -341,7 +341,7 @@ if ! PATH="$BIN_DIR:$PATH" SUDO_USER="$TEST_TARGET_USER" DISPLAY=:99 bash "$REPO
   FAIL=$((FAIL + 1))
   cat "$TMP_DIR/core-only.out" "$TMP_DIR/core-only.err" >&2
 fi
-assert_file_exists "$CORE_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/extension.js" "An empty component selection should still deploy the extension core"
+assert_file_exists "$CORE_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/extension.js" "An empty component selection should still deploy the extension core"
 if grep -Fq "org.gnome.shell.extensions.workspace-window-count" "$SET_LOG"; then
   FAIL=$((FAIL + 1)); echo "FAIL: core-only deployment should preserve existing extension settings"
 else
@@ -502,10 +502,10 @@ fi
 
 run_lifecycle --default >"$TMP_DIR/lifecycle-install.out" 2>/dev/null || FAIL=$((FAIL + 1))
 : >"$SET_LOG"
-WWC_COUNT_THRESHOLD=4 run_lifecycle --reconfigure count_threshold >"$TMP_DIR/reconfigure.out" 2>/dev/null || FAIL=$((FAIL + 1))
+TWC_COUNT_THRESHOLD=4 run_lifecycle --reconfigure count_threshold >"$TMP_DIR/reconfigure.out" 2>/dev/null || FAIL=$((FAIL + 1))
 assert_file_contains "$SET_LOG" $'count-threshold\t4' "--reconfigure should reapply the selected component settings"
 : >"$SET_LOG"
-WWC_BADGE_FONT_SIZE=24 run_lifecycle --reconfigure badge_appearance >"$TMP_DIR/reconfigure-appearance.out" 2>/dev/null || FAIL=$((FAIL + 1))
+TWC_BADGE_FONT_SIZE=24 run_lifecycle --reconfigure badge_appearance >"$TMP_DIR/reconfigure-appearance.out" 2>/dev/null || FAIL=$((FAIL + 1))
 assert_file_contains "$SET_LOG" $'badge-font-size\t24' "Reconfiguration should preserve the requested custom font size"
 run_lifecycle --detect >"$TMP_DIR/detect-after.out" 2>/dev/null || FAIL=$((FAIL + 1))
 if grep -Eq '^badge_position[[:space:]]+installed' "$TMP_DIR/detect-after.out"; then
@@ -572,7 +572,7 @@ assert_cli_unchanged() {
   local name="$1"
   assert_eq "['app-rules@local']" "$(cat "$STATE_FILE")" "$name must preserve enabled extensions"
   assert_eq "" "$(cat "$SET_LOG")" "$name must not write desktop settings"
-  if [[ -e "$CLI_CASE_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID" ]]; then
+  if [[ -e "$CLI_CASE_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID" ]]; then
     FAIL=$((FAIL + 1)); echo "FAIL: $name must not deploy files"
   else
     PASS=$((PASS + 1))
@@ -619,7 +619,7 @@ else
 fi
 run_cli_case empty-selection --select ''
 assert_eq "0" "$CLI_CASE_STATUS" "An explicitly empty selection should remain accepted"
-assert_file_exists "$CLI_CASE_HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID/extension.js" \
+assert_file_exists "$CLI_CASE_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/extension.js" \
   "An explicitly empty selection should deploy the core"
 run_cli_case quoted-selection --select 'count_threshold badge_position'
 assert_eq "0" "$CLI_CASE_STATUS" "Quoted multi-component selection should remain accepted"
@@ -656,7 +656,7 @@ printf '%s\n' '{"components":[]}' >"$CONFIG_CASE_REPO/installation_configs/inval
 printf '%s\n' '{"components":{"component_does_not_exist":{"on":1}}}' \
   >"$CONFIG_CASE_REPO/installation_configs/invalid-component-id.json"
 for config in flag-values enabled-values; do
-  CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" WWC_BIN="$REPO_ROOT/dist/wwc-tools" run_cli_case "flags-$config" --config "$config" --export-selection
+  CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" TWC_BIN="$REPO_ROOT/dist/wwc-tools" run_cli_case "flags-$config" --config "$config" --export-selection
   assert_eq "0" "$CLI_CASE_STATUS" "Export should accept supported flag values"
   assert_cli_unchanged "Flag export $config"
   if python3 - "$TMP_DIR/cli-flags-$config.out" "$config" <<'PYCASE'
@@ -670,13 +670,13 @@ assert {name: fields["on"] for name, fields in components.items()} == expected
 assert components["badge_position"]["favorite"] == 0
 PYCASE
   then PASS=$((PASS + 1)); else FAIL=$((FAIL + 1)); echo "FAIL: flag normalization must agree with installation"; fi
-  CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" WWC_BIN= run_cli_case "portable-$config" --config "$config" --export-selection
+  CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" TWC_BIN= run_cli_case "portable-$config" --config "$config" --export-selection
   assert_eq "0" "$CLI_CASE_STATUS" "Portable export should accept supported flag values"
   assert_cli_unchanged "Portable export $config"
   assert_eq "$(cat "$TMP_DIR/cli-flags-$config.out")" "$(cat "$TMP_DIR/cli-portable-$config.out")" \
     "Portable and native exports should agree"
 done
-CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" WWC_BIN="$REPO_ROOT/dist/wwc-tools" \
+CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" TWC_BIN="$REPO_ROOT/dist/wwc-tools" \
   run_cli_case flags-install --config flag-values
 assert_eq "0" "$CLI_CASE_STATUS" "Installation should use the same normalized flags"
 assert_file_contains "$SET_LOG" $'badge-font-size\t18' "The enabled appearance component should run"
@@ -689,7 +689,7 @@ for config in invalid-root invalid-components invalid-component-id; do
   for operation in install export; do
     args=(--config "$config")
     [[ "$operation" == "export" ]] && args+=(--export-selection)
-    CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" WWC_BIN="$REPO_ROOT/dist/wwc-tools" run_cli_case "$config-$operation" "${args[@]}"
+    CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" TWC_BIN="$REPO_ROOT/dist/wwc-tools" run_cli_case "$config-$operation" "${args[@]}"
     if [[ "$CLI_CASE_STATUS" == "0" ]]; then
       FAIL=$((FAIL + 1)); echo "FAIL: $config should fail during $operation"
     else
@@ -702,7 +702,7 @@ for config in invalid-root invalid-components invalid-component-id; do
       PASS=$((PASS + 1))
     fi
   done
-  CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" WWC_BIN= run_cli_case "$config-portable" --config "$config" --export-selection
+  CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" TWC_BIN= run_cli_case "$config-portable" --config "$config" --export-selection
   assert_eq "1" "$CLI_CASE_STATUS" "Portable export should reject $config"
   assert_file_contains "$TMP_DIR/cli-$config-portable.err" "ERROR: invalid installation config:" "Malformed portable export should report its error"
   assert_cli_unchanged "Portable rejection $config"
@@ -712,7 +712,7 @@ done
 # unprivileged, and mocked sudo records whether the target-user route is used.
 cat >"$BIN_DIR/id" <<'EOF'
 #!/usr/bin/env bash
-if [[ "${WWC_TEST_ROOT_CALLER:-0}" == "1" && "${1:-}" == "-u" ]]; then
+if [[ "${TWC_TEST_ROOT_CALLER:-0}" == "1" && "${1:-}" == "-u" ]]; then
   if [[ -n "${2:-}" ]]; then printf '1000\n'; else printf '0\n'; fi
   exit 0
 fi
@@ -721,16 +721,16 @@ EOF
 chmod +x "$BIN_DIR/id"
 RECEIPT_SUDO_LOG="$TMP_DIR/receipt-sudo.log"
 : >"$RECEIPT_SUDO_LOG"
-CLI_CASE_STATE_HOME="$TMP_DIR/root-state" WWC_TEST_ROOT_CALLER=1 \
-  WWC_TEST_SUDO_LOG="$RECEIPT_SUDO_LOG" WWC_BIN="$REPO_ROOT/dist/wwc-tools" \
+CLI_CASE_STATE_HOME="$TMP_DIR/root-state" TWC_TEST_ROOT_CALLER=1 \
+  TWC_TEST_SUDO_LOG="$RECEIPT_SUDO_LOG" TWC_BIN="$REPO_ROOT/dist/wwc-tools" \
   run_cli_case root-receipt --select count_threshold
 assert_eq "0" "$CLI_CASE_STATUS" "Root installer fixture should succeed"
 RECEIPT_CASE_DIR="$CLI_CASE_HOME/.local/state/isc/receipts/linux_taskbar_window_count"
 assert_file_exists "$RECEIPT_CASE_DIR/count_threshold" "Sudo installs must put receipts in the desktop user's state directory"
 assert_file_contains "$RECEIPT_SUDO_LOG" "mkdir -p $RECEIPT_CASE_DIR" "Receipt directories must be created through run_as_target"
 assert_file_contains "$RECEIPT_SUDO_LOG" "tee $RECEIPT_CASE_DIR/count_threshold" "Receipts must be written through run_as_target"
-CLI_CASE_STATE_HOME="$TMP_DIR/root-state" WWC_TEST_ROOT_CALLER=1 \
-  WWC_TEST_SUDO_LOG="$RECEIPT_SUDO_LOG" WWC_BIN="$REPO_ROOT/dist/wwc-tools" \
+CLI_CASE_STATE_HOME="$TMP_DIR/root-state" TWC_TEST_ROOT_CALLER=1 \
+  TWC_TEST_SUDO_LOG="$RECEIPT_SUDO_LOG" TWC_BIN="$REPO_ROOT/dist/wwc-tools" \
   run_cli_case root-receipt --uninstall count_threshold
 assert_eq "0" "$CLI_CASE_STATUS" "Root uninstall fixture should succeed"
 assert_file_contains "$RECEIPT_SUDO_LOG" "rm -f $RECEIPT_CASE_DIR/count_threshold" "Receipt removal must use the target-user route"

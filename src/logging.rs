@@ -1,7 +1,7 @@
 //! Centralized file logging for `wwc-tools`.
 //!
 //! Writes best-effort records under the repository `.log/` directory (or
-//! `TASKBAR_WINDOW_COUNT_LOG_DIR`) so helper stdout stays reserved for the
+//! `TWC_LOG_DIR`) so helper stdout stays reserved for the
 //! installer contract. Logging never aborts the program.
 
 use std::fs::{self, OpenOptions};
@@ -27,7 +27,7 @@ pub fn init() {
     if guard.is_some() {
         return;
     }
-    let dir = std::env::var("TASKBAR_WINDOW_COUNT_LOG_DIR")
+    let dir = std::env::var("TWC_LOG_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|_| repo_root().join(".log"));
     if fs::create_dir_all(&dir).is_err() {

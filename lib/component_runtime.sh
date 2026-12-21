@@ -5,15 +5,15 @@
 # keeps installs, receipts, and read-only commands usable from a clean checkout
 # without fetching a separate installer framework.
 
-if [[ -n "${WWC_COMPONENT_RUNTIME_SOURCED:-}" ]]; then
+if [[ -n "${TWC_COMPONENT_RUNTIME_SOURCED:-}" ]]; then
   return 0 2>/dev/null || true
 fi
-WWC_COMPONENT_RUNTIME_SOURCED=1
+TWC_COMPONENT_RUNTIME_SOURCED=1
 
 # Pinned sha256 of lib/wwc_bin.sh — the one support file this runtime sources
 # dynamically. It is verified before sourcing (fail-closed) and must be
 # updated together with lib/wwc_bin.sh.
-_WWC_BIN_SHA256="e5b471a7008b0cb21f84c962b66abf8921c9adf54ca076e6b5fcb90753346c6e"
+_TWC_BIN_SHA256="4b8c10884ee1a27840c530038ebd7636fc4fafe738abcab9641652625103fd44"
 
 # _wwc_sha256_of - compute the sha256 hex digest of one file.
 # Parameters: $1 - file path. Returns: zero and prints the digest; non-zero when no sha256 tool is available.
@@ -51,28 +51,28 @@ _wwc_verify_pinned_file() {
 }
 
 # Convert one raw comma/whitespace selection without glob expansion.
-# Parameters: $1 - raw IDs. Returns: zero and _WWC_PARSED_IDS, or two for malformed spelling.
+# Parameters: $1 - raw IDs. Returns: zero and _TWC_PARSED_IDS, or two for malformed spelling.
 _wwc_parse_ids() {
   printf 'raw_ids=%s\n' "$1" >&2
   local raw="$1" id
-  _WWC_PARSED_IDS=()
+  _TWC_PARSED_IDS=()
   if [[ "$raw" == ,* || "$raw" == *, || "$raw" =~ ,[[:space:]]*, ]]; then
     printf 'ERROR: malformed component list\n2\n' >&2; return 2
   fi
   raw="${raw//,/ }"
   raw="${raw//$'\n'/ }"
-  IFS=$' \t' read -r -a _WWC_PARSED_IDS <<< "$raw"
-  for id in "${_WWC_PARSED_IDS[@]}"; do
+  IFS=$' \t' read -r -a _TWC_PARSED_IDS <<< "$raw"
+  for id in "${_TWC_PARSED_IDS[@]}"; do
     if [[ ! "$id" =~ ^[A-Za-z0-9][A-Za-z0-9_.:-]*$ ]]; then
       printf 'ERROR: malformed component identifier: %s\n2\n' "$id" >&2; return 2
     fi
   done
-  printf 'ids=%s status=0\n' "${_WWC_PARSED_IDS[*]}" >&2
+  printf 'ids=%s status=0\n' "${_TWC_PARSED_IDS[*]}" >&2
   return 0
 }
 
 # Normalize a local config filename, preserving the documented optional suffix.
-# Parameters: $1 - raw config name. Returns: zero and _WWC_PARSED_CONFIG, or two for invalid local spelling.
+# Parameters: $1 - raw config name. Returns: zero and _TWC_PARSED_CONFIG, or two for invalid local spelling.
 _wwc_parse_config_name() {
   printf 'raw_name=%s\n' "$1" >&2
   local name="${1:-default.json}"
@@ -80,13 +80,13 @@ _wwc_parse_config_name() {
     printf 'ERROR: config must name a local installation_configs file\n2\n' >&2; return 2
   fi
   [[ "$name" == *.json ]] || name+=.json
-  _WWC_PARSED_CONFIG="$name"
+  _TWC_PARSED_CONFIG="$name"
   printf 'name=%s status=0\n' "$name" >&2
   return 0
 }
 
 # Parse the complete command before returning ready selector/config/auth/ID values.
-# Parameters: $@ - raw installer arguments. Returns: zero and _WWC_REQUEST_* globals, or two for malformed syntax.
+# Parameters: $@ - raw installer arguments. Returns: zero and _TWC_REQUEST_* globals, or two for malformed syntax.
 _wwc_parse_arguments() {
   printf 'arguments=%s\n' "$*" >&2
   local action=auto config=default.json explicit=0 auth=0 token value ids="" mode_seen=0
@@ -108,7 +108,7 @@ _wwc_parse_arguments() {
     if [[ "$token" == --config ]]; then
       if (( explicit )); then printf 'ERROR: duplicate config option\n2\n' >&2; return 2; fi
       _wwc_parse_config_name "$value" || { printf '2\n' >&2; return 2; }
-      config="$_WWC_PARSED_CONFIG"; explicit=1
+      config="$_TWC_PARSED_CONFIG"; explicit=1
       continue
     fi
     if (( mode_seen )); then printf 'ERROR: conflicting installer actions\n2\n' >&2; return 2; fi
@@ -126,39 +126,39 @@ _wwc_parse_arguments() {
     fi
   done
   _wwc_parse_ids "$ids" || { printf '2\n' >&2; return 2; }
-  _WWC_REQUEST_ACTION="$action"; _WWC_REQUEST_CONFIG="$config"
-  _WWC_REQUEST_EXPLICIT="$explicit"; _WWC_REQUEST_AUTH="$auth"
-  _WWC_REQUEST_IDS=("${_WWC_PARSED_IDS[@]}")
-  printf 'action=%s config=%s explicit=%s auth=%s ids=%s status=0\n' "$action" "$config" "$explicit" "$auth" "${_WWC_REQUEST_IDS[*]}" >&2
+  _TWC_REQUEST_ACTION="$action"; _TWC_REQUEST_CONFIG="$config"
+  _TWC_REQUEST_EXPLICIT="$explicit"; _TWC_REQUEST_AUTH="$auth"
+  _TWC_REQUEST_IDS=("${_TWC_PARSED_IDS[@]}")
+  printf 'action=%s config=%s explicit=%s auth=%s ids=%s status=0\n' "$action" "$config" "$explicit" "$auth" "${_TWC_REQUEST_IDS[*]}" >&2
   return 0
 }
 
 # Parse one independent terminal request, including cancellation and empty install selection.
-# Parameters: none. Returns: zero with the parsed _WWC_MENU_* values, or two for malformed input.
+# Parameters: none. Returns: zero with the parsed _TWC_MENU_* values, or two for malformed input.
 _wwc_parse_menu_request() {
   printf 'parameters=none\n' >&2
   local selected removed
-  _WWC_MENU_ACTION=apply
-  _WWC_MENU_APPLY=(); _WWC_MENU_REMOVE=()
+  _TWC_MENU_ACTION=apply
+  _TWC_MENU_APPLY=(); _TWC_MENU_REMOVE=()
   if ! read -r -p 'IDs to install or reconfigure [Enter defaults, - none, q cancels]: ' selected; then
-    _WWC_MENU_ACTION=cancel
+    _TWC_MENU_ACTION=cancel
   elif [[ "$selected" == q ]]; then
-    _WWC_MENU_ACTION=cancel
+    _TWC_MENU_ACTION=cancel
   else
     if [[ -z "$selected" ]]; then
-      _WWC_MENU_ACTION=apply-defaults
+      _TWC_MENU_ACTION=apply-defaults
     elif [[ "$selected" != - ]]; then
       _wwc_parse_ids "$selected" || { printf '2\n' >&2; return 2; }
-      _WWC_MENU_APPLY=("${_WWC_PARSED_IDS[@]}")
+      _TWC_MENU_APPLY=("${_TWC_PARSED_IDS[@]}")
     fi
     if ! read -r -p 'IDs to uninstall [Enter for none]: ' removed; then
-      _WWC_MENU_ACTION=cancel
+      _TWC_MENU_ACTION=cancel
     else
       _wwc_parse_ids "$removed" || { printf '2\n' >&2; return 2; }
-      _WWC_MENU_REMOVE=("${_WWC_PARSED_IDS[@]}")
+      _TWC_MENU_REMOVE=("${_TWC_PARSED_IDS[@]}")
     fi
   fi
-  printf 'action=%s apply=%s remove=%s status=0\n' "$_WWC_MENU_ACTION" "${_WWC_MENU_APPLY[*]}" "${_WWC_MENU_REMOVE[*]}" >&2
+  printf 'action=%s apply=%s remove=%s status=0\n' "$_TWC_MENU_ACTION" "${_TWC_MENU_APPLY[*]}" "${_TWC_MENU_REMOVE[*]}" >&2
   return 0
 }
 
@@ -290,8 +290,8 @@ _wwc_selection_config() {
     manifest+=("$id=$([[ "$default" == "on" ]] && printf 1 || printf 0)")
   done
   if [[ "$1" == export ]]; then
-    local binary="${WWC_BIN:-$SCRIPT_DIR/dist/wwc-tools}"
-    if [[ ! -x "${WWC_BIN:-}" ]] && command -v python3 >/dev/null 2>&1; then
+    local binary="${TWC_BIN:-$SCRIPT_DIR/dist/wwc-tools}"
+    if [[ ! -x "${TWC_BIN:-}" ]] && command -v python3 >/dev/null 2>&1; then
       python3 "$SCRIPT_DIR/lib/selection_export.py" "$repo" "$2" "${manifest[@]}" || status=$?
     elif [[ -x "$binary" ]]; then
       "$binary" --selection export "$repo" "$2" "${manifest[@]}" || status=$?
@@ -305,15 +305,15 @@ _wwc_selection_config() {
   if ! declare -F ensure_wwc_bin >/dev/null 2>&1; then
     # Hash-verify the support file against its pin before sourcing it; abort
     # on any mismatch (fail-closed) so unverified code is never sourced.
-    if ! _wwc_verify_pinned_file "${SCRIPT_DIR:?SCRIPT_DIR unset}/lib/wwc_bin.sh" "$_WWC_BIN_SHA256"; then
-      printf 'ERROR: sha256 mismatch for lib/wwc_bin.sh (expected %s) — refusing to source unverified support code\n' "$_WWC_BIN_SHA256" >&2
+    if ! _wwc_verify_pinned_file "${SCRIPT_DIR:?SCRIPT_DIR unset}/lib/wwc_bin.sh" "$_TWC_BIN_SHA256"; then
+      printf 'ERROR: sha256 mismatch for lib/wwc_bin.sh (expected %s) — refusing to source unverified support code\n' "$_TWC_BIN_SHA256" >&2
       printf '1\n' >&2
       return 1
     fi
     source "${SCRIPT_DIR:?SCRIPT_DIR unset}/lib/wwc_bin.sh" || { printf '1\n' >&2; return 1; }
   fi
   ensure_wwc_bin || { printf '1\n' >&2; return 1; }
-  "$WWC_BIN" --selection "$1" "$repo" "$2" "${manifest[@]}" || status=$?
+  "$TWC_BIN" --selection "$1" "$repo" "$2" "${manifest[@]}" || status=$?
   printf '%s\n' "$status" >&2
   return "$status"
 }
@@ -417,16 +417,16 @@ _wwc_config_file() {
 }
 
 # Resolve config-selected IDs with the Rust JSON parser and decode its line protocol.
-# Parameters: $1 - normalized local config name. Returns: native status and _WWC_CONFIG_IDS as converted identifiers.
+# Parameters: $1 - normalized local config name. Returns: native status and _TWC_CONFIG_IDS as converted identifiers.
 _wwc_config_component_ids() {
   printf 'config_name=%s\n' "$1" >&2
   local path output status=0
-  _WWC_CONFIG_IDS=()
+  _TWC_CONFIG_IDS=()
   path="$(_wwc_config_file "$1")" || { status=$?; printf '%s\n' "$status" >&2; return "$status"; }
   output="$(_wwc_selection_config selected "$path")" || { status=$?; printf '%s\n' "$status" >&2; return "$status"; }
-  if [[ -n "$output" ]]; then mapfile -t _WWC_CONFIG_IDS <<< "$output"; fi
-  _wwc_validate_component_ids "${_WWC_CONFIG_IDS[@]}" || { printf '2\n' >&2; return 2; }
-  printf 'ids=%s status=0\n' "${_WWC_CONFIG_IDS[*]}" >&2
+  if [[ -n "$output" ]]; then mapfile -t _TWC_CONFIG_IDS <<< "$output"; fi
+  _wwc_validate_component_ids "${_TWC_CONFIG_IDS[@]}" || { printf '2\n' >&2; return 2; }
+  printf 'ids=%s status=0\n' "${_TWC_CONFIG_IDS[*]}" >&2
   return 0
 }
 
@@ -527,14 +527,14 @@ _wwc_interactive_selection() {
   while IFS=$'\t' read -r id label default; do printf '  %-20s %s\n' "$id" "$label"; done < <(_wwc_list_components)
   printf 'Default selection uses %s.\n' "$config"
   _wwc_parse_menu_request || { status=$?; printf '%s\n' "$status" >&2; return "$status"; }
-  if [[ "$_WWC_MENU_ACTION" == cancel ]]; then
+  if [[ "$_TWC_MENU_ACTION" == cancel ]]; then
     msg 'Selection cancelled — nothing changed.'
   else
     _wwc_config_component_ids "$config" || { status=$?; printf '%s\n' "$status" >&2; return "$status"; }
-    if [[ "$_WWC_MENU_ACTION" == apply-defaults ]]; then
-      _WWC_MENU_APPLY=("${_WWC_CONFIG_IDS[@]}")
+    if [[ "$_TWC_MENU_ACTION" == apply-defaults ]]; then
+      _TWC_MENU_APPLY=("${_TWC_CONFIG_IDS[@]}")
     fi
-    _wwc_apply_selection _WWC_MENU_APPLY _WWC_MENU_REMOVE; status=$?
+    _wwc_apply_selection _TWC_MENU_APPLY _TWC_MENU_REMOVE; status=$?
   fi
   printf '%s\n' "$status" >&2
   return "$status"
@@ -573,6 +573,15 @@ _wwc_apply_request() {
   _wwc_validate_component_ids "$@" || { printf '2\n' >&2; return 2; }
   if [[ "$auth" == 1 ]]; then INSTALLER_AUTH=1; export INSTALLER_AUTH; fi
   case "$action" in
+    --*) ;; # read-only queries stay side-effect free: no env notices
+    *)
+      # Mutating invocation: surface any pre-existing repo-owned env vars first.
+      if declare -F twc_env_notice_all >/dev/null 2>&1; then
+        twc_env_notice_all
+      fi
+      ;;
+  esac
+  case "$action" in
     --*) _wwc_query "$action" "$config" "$explicit" "$@"; status=$? ;;
     uninstall) _wwc_uninstall_selected "$@"; status=$? ;;
     *)
@@ -586,7 +595,7 @@ _wwc_apply_request() {
             return "$status"
           fi
           _wwc_config_component_ids "$config" || { status=$?; printf '%s\n' "$status" >&2; return "$status"; }
-          apply_ids=("${_WWC_CONFIG_IDS[@]}")
+          apply_ids=("${_TWC_CONFIG_IDS[@]}")
           ;;
       esac
       _wwc_apply_selection apply_ids remove_ids; status=$?
@@ -602,7 +611,7 @@ component_main() {
   printf 'arguments=%s\n' "$*" >&2
   local status=0
   _wwc_parse_arguments "$@" || { status=$?; printf '%s\n' "$status" >&2; return "$status"; }
-  _wwc_apply_request "$_WWC_REQUEST_ACTION" "$_WWC_REQUEST_CONFIG" "$_WWC_REQUEST_EXPLICIT" "$_WWC_REQUEST_AUTH" "${_WWC_REQUEST_IDS[@]}"; status=$?
+  _wwc_apply_request "$_TWC_REQUEST_ACTION" "$_TWC_REQUEST_CONFIG" "$_TWC_REQUEST_EXPLICIT" "$_TWC_REQUEST_AUTH" "${_TWC_REQUEST_IDS[@]}"; status=$?
   printf '%s\n' "$status" >&2
   return "$status"
 }

@@ -17,28 +17,28 @@
 #   enable_extension              - add the UUID to enabled-extensions.
 #   install_window_count_extension- deploy + enable the extension (always).
 #   wwc_set                       - write one key on the bundled schema.
-#   wwc_configure_position        - set badge-position (WWC_BADGE_POSITION).
-#   wwc_configure_threshold       - set count-threshold (WWC_COUNT_THRESHOLD).
-#   wwc_configure_workspace_scope - set count-all-workspaces (WWC_COUNT_ALL_WORKSPACES).
-#   wwc_configure_appearance      - set badge color/size keys (WWC_BADGE_*).
+#   wwc_configure_position        - set badge-position (TWC_BADGE_POSITION).
+#   wwc_configure_threshold       - set count-threshold (TWC_COUNT_THRESHOLD).
+#   wwc_configure_workspace_scope - set count-all-workspaces (TWC_COUNT_ALL_WORKSPACES).
+#   wwc_configure_appearance      - set badge color/size keys (TWC_BADGE_*).
 #
 # Required globals (exported by install.sh before sourcing this file):
 #   SCRIPT_DIR TARGET_USER TARGET_UID TARGET_HOME RUNTIME_DIR USER_BUS
-#   DISPLAY_VAL EXTENSION_UUID EXTENSION_SRC EXTENSION_DST SCHEMA_ID
+#   DISPLAY_VAL TWC_EXTENSION_UUID EXTENSION_SRC EXTENSION_DST TWC_SCHEMA_ID
 
-EXTENSION_UUID="${EXTENSION_UUID:-workspace-window-count@local}"
-SCHEMA_ID="${SCHEMA_ID:-org.gnome.shell.extensions.workspace-window-count}"
-ENABLED_EXTENSIONS_SCHEMA="${ENABLED_EXTENSIONS_SCHEMA:-org.gnome.shell}"
-ENABLED_EXTENSIONS_KEY="${ENABLED_EXTENSIONS_KEY:-enabled-extensions}"
+TWC_EXTENSION_UUID="${TWC_EXTENSION_UUID:-workspace-window-count@local}"
+TWC_SCHEMA_ID="${TWC_SCHEMA_ID:-org.gnome.shell.extensions.workspace-window-count}"
+TWC_ENABLED_EXTENSIONS_SCHEMA="${TWC_ENABLED_EXTENSIONS_SCHEMA:-org.gnome.shell}"
+TWC_ENABLED_EXTENSIONS_KEY="${TWC_ENABLED_EXTENSIONS_KEY:-enabled-extensions}"
 
 # Defaults preserve the extension's built-in behavior. Override via the
 # environment to customize a clean or scripted install.
-WWC_BADGE_POSITION="${WWC_BADGE_POSITION:-bottom-right}"
-WWC_COUNT_THRESHOLD="${WWC_COUNT_THRESHOLD:-2}"
-WWC_COUNT_ALL_WORKSPACES="${WWC_COUNT_ALL_WORKSPACES:-false}"
-WWC_BADGE_TEXT_COLOR="${WWC_BADGE_TEXT_COLOR:-#ffffff}"
-WWC_BADGE_BACKGROUND_COLOR="${WWC_BADGE_BACKGROUND_COLOR:-transparent}"
-WWC_BADGE_FONT_SIZE="${WWC_BADGE_FONT_SIZE:-18}"
+TWC_BADGE_POSITION="${TWC_BADGE_POSITION:-bottom-right}"
+TWC_COUNT_THRESHOLD="${TWC_COUNT_THRESHOLD:-2}"
+TWC_COUNT_ALL_WORKSPACES="${TWC_COUNT_ALL_WORKSPACES:-false}"
+TWC_BADGE_TEXT_COLOR="${TWC_BADGE_TEXT_COLOR:-#ffffff}"
+TWC_BADGE_BACKGROUND_COLOR="${TWC_BADGE_BACKGROUND_COLOR:-transparent}"
+TWC_BADGE_FONT_SIZE="${TWC_BADGE_FONT_SIZE:-18}"
 
 # msg: Print a highlighted progress message to stdout and mirror it to the log.
 # Defined only if install.sh has not already provided one.
@@ -112,10 +112,10 @@ wwc_set() {
   local key="$1" value="$2"
   wwc_log_call ENTER wwc_set "key=$key"
   if run_as_target gsettings --schemadir "$EXTENSION_DST/schemas" set \
-    "$SCHEMA_ID" "$key" "$value"; then
-    wwc_log INFO "Set $SCHEMA_ID $key"
+    "$TWC_SCHEMA_ID" "$key" "$value"; then
+    wwc_log INFO "Set $TWC_SCHEMA_ID $key"
   else
-    wwc_log WARNING "Could not set $SCHEMA_ID $key (schema may compile on next Shell reload)"
+    wwc_log WARNING "Could not set $TWC_SCHEMA_ID $key (schema may compile on next Shell reload)"
     msg "WARN: could not set $key; it will use the schema default until applied."
   fi
   wwc_log_call EXIT wwc_set "status=0"
@@ -173,12 +173,12 @@ install_extension_files() {
 # GNOME Shell loads it. Idempotent via append_gsettings_list; failures are
 # tolerated so a transient GSettings or session-bus error does not abort clean
 # installation, but the skipped enable step remains visible in installer output.
-# Arguments: none (uses the ENABLED_EXTENSIONS_* / EXTENSION_UUID globals).
+# Arguments: none (uses the ENABLED_EXTENSIONS_* / TWC_EXTENSION_UUID globals).
 # Returns: 0 always.
 enable_extension() {
-  wwc_log_call ENTER enable_extension "$EXTENSION_UUID"
-  if ! append_gsettings_list "$ENABLED_EXTENSIONS_SCHEMA" \
-    "$ENABLED_EXTENSIONS_KEY" "$EXTENSION_UUID"; then
+  wwc_log_call ENTER enable_extension "$TWC_EXTENSION_UUID"
+  if ! append_gsettings_list "$TWC_ENABLED_EXTENSIONS_SCHEMA" \
+    "$TWC_ENABLED_EXTENSIONS_KEY" "$TWC_EXTENSION_UUID"; then
     wwc_log WARNING "Could not update GNOME enabled-extensions"
     msg "WARN: Could not update GNOME enabled-extensions; deploy completed but the extension may need to be enabled manually."
   fi
@@ -199,41 +199,41 @@ install_window_count_extension() {
   wwc_log_call EXIT install_window_count_extension "status=0"
 }
 
-# wwc_configure_position: Set the badge corner from WWC_BADGE_POSITION.
+# wwc_configure_position: Set the badge corner from TWC_BADGE_POSITION.
 # Returns: the wwc_set exit status.
 wwc_configure_position() {
-  wwc_log_call ENTER wwc_configure_position "$WWC_BADGE_POSITION"
-  msg "Setting badge position: $WWC_BADGE_POSITION"
-  wwc_set "badge-position" "'$WWC_BADGE_POSITION'"
+  wwc_log_call ENTER wwc_configure_position "$TWC_BADGE_POSITION"
+  msg "Setting badge position: $TWC_BADGE_POSITION"
+  wwc_set "badge-position" "'$TWC_BADGE_POSITION'"
 }
 
-# wwc_configure_threshold: Set the minimum window count from WWC_COUNT_THRESHOLD.
+# wwc_configure_threshold: Set the minimum window count from TWC_COUNT_THRESHOLD.
 # Returns: the wwc_set exit status.
 wwc_configure_threshold() {
-  wwc_log_call ENTER wwc_configure_threshold "$WWC_COUNT_THRESHOLD"
-  msg "Setting minimum window count threshold: $WWC_COUNT_THRESHOLD"
-  wwc_set "count-threshold" "$WWC_COUNT_THRESHOLD"
+  wwc_log_call ENTER wwc_configure_threshold "$TWC_COUNT_THRESHOLD"
+  msg "Setting minimum window count threshold: $TWC_COUNT_THRESHOLD"
+  wwc_set "count-threshold" "$TWC_COUNT_THRESHOLD"
 }
 
 # wwc_configure_workspace_scope: Set whether windows are counted across all
-# workspaces from WWC_COUNT_ALL_WORKSPACES.
+# workspaces from TWC_COUNT_ALL_WORKSPACES.
 # Returns: the wwc_set exit status.
 wwc_configure_workspace_scope() {
-  wwc_log_call ENTER wwc_configure_workspace_scope "$WWC_COUNT_ALL_WORKSPACES"
-  msg "Setting count-all-workspaces: $WWC_COUNT_ALL_WORKSPACES"
-  wwc_set "count-all-workspaces" "$WWC_COUNT_ALL_WORKSPACES"
+  wwc_log_call ENTER wwc_configure_workspace_scope "$TWC_COUNT_ALL_WORKSPACES"
+  msg "Setting count-all-workspaces: $TWC_COUNT_ALL_WORKSPACES"
+  wwc_set "count-all-workspaces" "$TWC_COUNT_ALL_WORKSPACES"
 }
 
 # wwc_configure_appearance: Set the badge color and size keys from the
-# WWC_BADGE_TEXT_COLOR, WWC_BADGE_BACKGROUND_COLOR, and WWC_BADGE_FONT_SIZE
+# TWC_BADGE_TEXT_COLOR, TWC_BADGE_BACKGROUND_COLOR, and TWC_BADGE_FONT_SIZE
 # environment variables. Best-effort via wwc_set.
 # Returns: 0 always.
 wwc_configure_appearance() {
   wwc_log_call ENTER wwc_configure_appearance
-  msg "Setting badge appearance (text=$WWC_BADGE_TEXT_COLOR bg=$WWC_BADGE_BACKGROUND_COLOR size=$WWC_BADGE_FONT_SIZE)"
-  wwc_set "badge-text-color" "'$WWC_BADGE_TEXT_COLOR'"
-  wwc_set "badge-background-color" "'$WWC_BADGE_BACKGROUND_COLOR'"
-  wwc_set "badge-font-size" "$WWC_BADGE_FONT_SIZE"
+  msg "Setting badge appearance (text=$TWC_BADGE_TEXT_COLOR bg=$TWC_BADGE_BACKGROUND_COLOR size=$TWC_BADGE_FONT_SIZE)"
+  wwc_set "badge-text-color" "'$TWC_BADGE_TEXT_COLOR'"
+  wwc_set "badge-background-color" "'$TWC_BADGE_BACKGROUND_COLOR'"
+  wwc_set "badge-font-size" "$TWC_BADGE_FONT_SIZE"
   wwc_log_call EXIT wwc_configure_appearance "status=0"
   return 0
 }
@@ -252,7 +252,7 @@ wwc_configure_appearance() {
 # wwc_schema_present: true when the bundled extension schema is readable.
 wwc_schema_present() {
   run_as_target gsettings --schemadir "$EXTENSION_DST/schemas" \
-    get "$SCHEMA_ID" badge-position >/dev/null 2>&1
+    get "$TWC_SCHEMA_ID" badge-position >/dev/null 2>&1
 }
 
 # wwc_reset: reset one extension schema key to its default. Best-effort.
@@ -263,7 +263,7 @@ wwc_reset() {
     return 0
   fi
   run_as_target gsettings --schemadir "$EXTENSION_DST/schemas" \
-    reset "$SCHEMA_ID" "$key" 2>/dev/null || true
+    reset "$TWC_SCHEMA_ID" "$key" 2>/dev/null || true
 }
 
 uninstall_wwc_position()        { msg "Resetting badge-position to default";        wwc_reset badge-position; }

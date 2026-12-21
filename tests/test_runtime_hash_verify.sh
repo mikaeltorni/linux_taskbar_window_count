@@ -5,8 +5,8 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 runtime="$repo_root/lib/component_runtime.sh"
-pin="$(sed -n 's/^_WWC_BIN_SHA256="\([0-9a-f]\{64\}\)"$/\1/p' "$runtime")"
-[[ -n "$pin" ]] || { printf 'FAIL: no _WWC_BIN_SHA256 pin in lib/component_runtime.sh\n' >&2; exit 1; }
+pin="$(sed -n 's/^_TWC_BIN_SHA256="\([0-9a-f]\{64\}\)"$/\1/p' "$runtime")"
+[[ -n "$pin" ]] || { printf 'FAIL: no _TWC_BIN_SHA256 pin in lib/component_runtime.sh\n' >&2; exit 1; }
 actual="$(sha256sum "$repo_root/lib/wwc_bin.sh" | awk '{print $1}')"
 [[ "$actual" == "$pin" ]] || { printf 'FAIL: pin %s != actual %s\n' "$pin" "$actual" >&2; exit 1; }
 

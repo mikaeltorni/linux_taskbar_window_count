@@ -108,6 +108,7 @@ msg() {
 
 source "$SCRIPT_DIR/lib/window_count_setup.sh"
 source "$SCRIPT_DIR/installer/components.sh"
+source "$SCRIPT_DIR/lib/component_arguments.sh"
 source "$SCRIPT_DIR/lib/component_runtime.sh"
 
 # The public runtime owns the one complete parse and operation dispatch.

@@ -25,6 +25,7 @@
 # Required globals (exported by install.sh before sourcing this file):
 #   SCRIPT_DIR TARGET_USER TARGET_UID TARGET_HOME RUNTIME_DIR USER_BUS
 #   DISPLAY_VAL TWC_EXTENSION_UUID EXTENSION_SRC EXTENSION_DST TWC_SCHEMA_ID
+# install.sh also defines msg first.
 
 TWC_EXTENSION_UUID="${TWC_EXTENSION_UUID:-workspace-window-count@local}"
 TWC_SCHEMA_ID="${TWC_SCHEMA_ID:-org.gnome.shell.extensions.workspace-window-count}"
@@ -39,17 +40,6 @@ TWC_COUNT_ALL_WORKSPACES="${TWC_COUNT_ALL_WORKSPACES:-false}"
 TWC_BADGE_TEXT_COLOR="${TWC_BADGE_TEXT_COLOR:-#ffffff}"
 TWC_BADGE_BACKGROUND_COLOR="${TWC_BADGE_BACKGROUND_COLOR:-transparent}"
 TWC_BADGE_FONT_SIZE="${TWC_BADGE_FONT_SIZE:-18}"
-
-# msg: Print a highlighted progress message to stdout and mirror it to the log.
-# Defined only if install.sh has not already provided one.
-# Arguments: $* - the message text to display.
-# Returns: 0 always.
-if ! declare -F msg >/dev/null 2>&1; then
-  msg() {
-    printf "\n==> %s\n" "$*"
-    wwc_log INFO "$*"
-  }
-fi
 
 # run_as_target: Run a command as the target (non-root) user with that user's
 # session environment (HOME, D-Bus, display) so GSettings/GNOME calls reach the

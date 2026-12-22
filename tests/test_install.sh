@@ -19,6 +19,23 @@ export TEST_TARGET_USER
 PASS=0
 FAIL=0
 
+# write_getent_mock: Install a getent mock that gives the test user a chosen home.
+# Parameters: $1 - home path, or a literal variable reference the mock expands.
+# Returns: 0 on success; other lookups pass through to the real getent.
+write_getent_mock() {
+  printf 'home=%s\n' "$1" >&2
+  cat >"$BIN_DIR/getent" <<EOF
+#!/usr/bin/env bash
+if [[ "\${1:-}" == "passwd" && "\${2:-}" == "\$TEST_TARGET_USER" ]]; then
+  printf '%s\n' "$1"
+  exit 0
+fi
+exec /usr/bin/getent "\$@"
+EOF
+  chmod +x "$BIN_DIR/getent"
+  printf '0\n' >&2
+}
+
 # assert_file_exists: Assert that a path exists, updating PASS/FAIL counters.
 # Arguments: $1 - path to check, $2 - message printed on failure.
 # Returns: 0 always (records the result in the global counters).
@@ -83,15 +100,7 @@ LOCKED_BUILD_COUNT="$(grep -cF 'cargo build --locked --release --bin wwc-tools' 
 assert_eq "2" "$LOCKED_BUILD_COUNT" "local and container builds should honor Cargo.lock"
 
 mkdir -p "$BIN_DIR"
-cat >"$BIN_DIR/getent" <<'EOF'
-#!/usr/bin/env bash
-if [[ "${1:-}" == "passwd" && "${2:-}" == "$TEST_TARGET_USER" ]]; then
-  printf '%s\n' "__TARGET_HOME__"
-  exit 0
-fi
-exec /usr/bin/getent "$@"
-EOF
-sed -i "s#__TARGET_HOME__#$TARGET_HOME#g" "$BIN_DIR/getent"
+write_getent_mock "$TARGET_HOME"
 cat >"$BIN_DIR/sudo" <<'EOF'
 #!/usr/bin/env bash
 args=()
@@ -166,7 +175,7 @@ assert_file_contains "$TMP_DIR/build-logger.stderr" "[build_wwc_tools] ERROR: bu
 assert_file_contains "$LOGGER_DIR/install.log" "[INFO] build logger probe" "Build logger should write through to the central file sink"
 assert_file_contains "$LOGGER_DIR/install.log" "[ERROR] build logger error probe" "Build logger should write error severity to the central file sink"
 
-chmod +x "$BIN_DIR/getent" "$BIN_DIR/sudo" "$BIN_DIR/gsettings"
+chmod +x "$BIN_DIR/sudo" "$BIN_DIR/gsettings"
 printf "['app-rules@local']\n" >"$STATE_FILE"
 
 # A clean standalone checkout must install without locating or downloading the
@@ -283,15 +292,7 @@ assert_file_contains "$TMP_DIR/install-read-fail.out" "WARN: Could not update GN
 # --list-components must be side-effect free (the master installer parses it):
 # it should print the component manifest and deploy nothing into a fresh home.
 LIST_HOME="$TMP_DIR/list-home"
-cat >"$BIN_DIR/getent" <<EOF
-#!/usr/bin/env bash
-if [[ "\${1:-}" == "passwd" && "\${2:-}" == "$TEST_TARGET_USER" ]]; then
-  printf '%s\n' "$LIST_HOME"
-  exit 0
-fi
-exec /usr/bin/getent "\$@"
-EOF
-chmod +x "$BIN_DIR/getent"
+write_getent_mock "$LIST_HOME"
 PATH="$BIN_DIR:$PATH" SUDO_USER="$TEST_TARGET_USER" DISPLAY=:99 bash "$REPO_ROOT/install.sh" --list-components >"$TMP_DIR/list.out" 2>/dev/null || FAIL=$((FAIL + 1))
 for ID in badge_position count_threshold workspace_scope badge_appearance; do
   assert_file_contains "$TMP_DIR/list.out" "$ID" "--list-components should list $ID"
@@ -305,15 +306,7 @@ fi
 # --select runs the core deploy plus only the named component(s); unselected
 # component keys must not be written. Honors per-component env overrides.
 SELECT_HOME="$TMP_DIR/select-home"
-cat >"$BIN_DIR/getent" <<EOF
-#!/usr/bin/env bash
-if [[ "\${1:-}" == "passwd" && "\${2:-}" == "$TEST_TARGET_USER" ]]; then
-  printf '%s\n' "$SELECT_HOME"
-  exit 0
-fi
-exec /usr/bin/getent "\$@"
-EOF
-chmod +x "$BIN_DIR/getent"
+write_getent_mock "$SELECT_HOME"
 : >"$SET_LOG"
 TWC_COUNT_THRESHOLD=5 PATH="$BIN_DIR:$PATH" SUDO_USER="$TEST_TARGET_USER" DISPLAY=:99 bash "$REPO_ROOT/install.sh" --select count_threshold >"$TMP_DIR/select.out" 2>/dev/null || FAIL=$((FAIL + 1))
 assert_file_exists "$SELECT_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/extension.js" "--select should still run the unconditional core deploy"
@@ -327,15 +320,7 @@ fi
 # An empty component selection still deploys the extension core, without
 # changing any of its existing GSettings values.
 CORE_HOME="$TMP_DIR/core-only-home"
-cat >"$BIN_DIR/getent" <<EOF
-#!/usr/bin/env bash
-if [[ "\${1:-}" == "passwd" && "\${2:-}" == "$TEST_TARGET_USER" ]]; then
-  printf '%s\n' "$CORE_HOME"
-  exit 0
-fi
-exec /usr/bin/getent "$@"
-EOF
-chmod +x "$BIN_DIR/getent"
+write_getent_mock "$CORE_HOME"
 : >"$SET_LOG"
 if ! PATH="$BIN_DIR:$PATH" SUDO_USER="$TEST_TARGET_USER" DISPLAY=:99 bash "$REPO_ROOT/install.sh" --select "" >"$TMP_DIR/core-only.out" 2>"$TMP_DIR/core-only.err"; then
   FAIL=$((FAIL + 1))
@@ -355,15 +340,7 @@ fi
 # installed after it, absent again after --uninstall.
 LIFECYCLE_HOME="$TMP_DIR/lifecycle-home"
 mkdir -p "$LIFECYCLE_HOME"
-{
-  printf '#!/usr/bin/env bash\n'
-  printf 'if [[ "${1:-}" == "passwd" && "${2:-}" == "$TEST_TARGET_USER" ]]; then\n'
-  printf '  printf "%%s\\n" "%s"\n' "$LIFECYCLE_HOME"
-  printf '  exit 0\n'
-  printf 'fi\n'
-  printf 'exec /usr/bin/getent "$@"\n'
-} >"$BIN_DIR/getent"
-chmod +x "$BIN_DIR/getent"
+write_getent_mock "$LIFECYCLE_HOME"
 
 run_lifecycle() {
   PATH="$BIN_DIR:$PATH" SUDO_USER="$TEST_TARGET_USER" DISPLAY=:99 HOME="$LIFECYCLE_HOME" \
@@ -535,15 +512,7 @@ fi
 
 # Validate the complete command before deploying into a fresh target. Every
 # case resets settings and uses its own target home and receipt directory.
-cat >"$BIN_DIR/getent" <<'EOF'
-#!/usr/bin/env bash
-if [[ "${1:-}" == "passwd" && "${2:-}" == "$TEST_TARGET_USER" ]]; then
-  printf '%s\n' "$CLI_CASE_HOME"
-  exit 0
-fi
-exec /usr/bin/getent "$@"
-EOF
-chmod +x "$BIN_DIR/getent"
+write_getent_mock '$CLI_CASE_HOME' # expanded by the mock for each case
 
 # run_cli_case: Execute the public installer with isolated state per case.
 # Arguments: $1 - unique case name; remaining arguments - installer command.

@@ -260,6 +260,7 @@ org.gnome.shell enabled-extensions
 - `installer/components.sh` is the component manifest; `lib/window_count_setup.sh`
   holds the core deploy plus the per-component configuration functions.
 - `lib/logging.sh` centralizes Bash installer logging to `.log/install.log`.
+- `lib/component_arguments.sh` parses installer options and interactive replies.
 - `lib/component_runtime.sh` handles standalone component selection, saved
   configurations, receipt tracking, reconfiguration, and uninstall commands.
 - `wwc-tools` (Rust, `src/`) validates saved component selections and parses,

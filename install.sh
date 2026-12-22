@@ -97,8 +97,8 @@ source "$SCRIPT_DIR/lib/logging.sh"
 source "$SCRIPT_DIR/lib/wwc_bin.sh"
 
 # msg: Print a highlighted progress message to stdout and mirror it to the
-# centralized installer log. Defined before setup helpers load so this
-# logging-aware version is used throughout.
+# centralized installer log. Used by the setup helpers and
+# component runtime sourced below.
 # Arguments: $* - the message text to display.
 # Returns: 0 always.
 msg() {
@@ -108,6 +108,7 @@ msg() {
 
 source "$SCRIPT_DIR/lib/window_count_setup.sh"
 source "$SCRIPT_DIR/installer/components.sh"
+source "$SCRIPT_DIR/lib/component_arguments.sh"
 source "$SCRIPT_DIR/lib/component_runtime.sh"
 
 # The public runtime owns the one complete parse and operation dispatch.

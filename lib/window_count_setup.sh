@@ -101,6 +101,19 @@ append_gsettings_list() {
   return 1
 }
 
+# wwc_gsettings: Run one gsettings operation on the deployed extension schema.
+# Parameters: $1 - operation (get, set or reset); $2 - key; $3 - optional value.
+# Returns: the gsettings exit status.
+wwc_gsettings() {
+  printf 'operation=%s key=%s value=%s\n' "$1" "$2" "${3:-}" >&2
+  local operation="$1" status=0
+  shift
+  run_as_target gsettings --schemadir "$EXTENSION_DST/schemas" \
+    "$operation" "$TWC_SCHEMA_ID" "$@" || status=$?
+  printf '%s\n' "$status" >&2
+  return "$status"
+}
+
 # wwc_set: Write one key on the bundled extension schema in the target user's
 # session, resolving the schema from the deployed extension's schemas dir so it
 # works before GNOME Shell has reloaded and registered the schema globally.
@@ -111,8 +124,7 @@ append_gsettings_list() {
 wwc_set() {
   local key="$1" value="$2"
   wwc_log_call ENTER wwc_set "key=$key"
-  if run_as_target gsettings --schemadir "$EXTENSION_DST/schemas" set \
-    "$TWC_SCHEMA_ID" "$key" "$value"; then
+  if wwc_gsettings set "$key" "$value"; then
     wwc_log INFO "Set $TWC_SCHEMA_ID $key"
   else
     wwc_log WARNING "Could not set $TWC_SCHEMA_ID $key (schema may compile on next Shell reload)"
@@ -251,8 +263,7 @@ wwc_configure_appearance() {
 
 # wwc_schema_present: true when the bundled extension schema is readable.
 wwc_schema_present() {
-  run_as_target gsettings --schemadir "$EXTENSION_DST/schemas" \
-    get "$TWC_SCHEMA_ID" badge-position >/dev/null 2>&1
+  wwc_gsettings get badge-position >/dev/null 2>&1
 }
 
 # wwc_reset: reset one extension schema key to its default. Best-effort.
@@ -262,8 +273,7 @@ wwc_reset() {
     msg "Extension schema not installed; skipping reset of $key"
     return 0
   fi
-  run_as_target gsettings --schemadir "$EXTENSION_DST/schemas" \
-    reset "$TWC_SCHEMA_ID" "$key" 2>/dev/null || true
+  wwc_gsettings reset "$key" 2>/dev/null || true
 }
 
 uninstall_wwc_position()        { msg "Resetting badge-position to default";        wwc_reset badge-position; }

@@ -110,6 +110,24 @@ extension core deploys it, which made non-interactive runs skip every knob.
 Uninstalling a knob resets its key(s) to the schema default; the extension core
 is never removed by a knob's uninstall.
 
+## Remove saved settings
+
+`--uninstall` resets the named badge settings but keeps the extension. To remove
+everything, first remove the extension:
+
+```bash
+gnome-extensions disable workspace-window-count@local
+gnome-extensions uninstall workspace-window-count@local
+```
+
+Then delete the saved badge settings and the installer's record of what it
+installed. This cannot be undone. The first command needs the `dconf-cli` package:
+
+```bash
+dconf reset -f /org/gnome/shell/extensions/workspace-window-count/
+rm -rf ~/.local/state/isc/receipts/linux_taskbar_window_count
+```
+
 ## Where the extension is installed
 
 The installer deploys extension files from `workspace-window-count@local/` to:

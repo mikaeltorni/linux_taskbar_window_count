@@ -62,7 +62,7 @@ The [quickstart](#gnome-taskbar-window-count-quickstart) installs everything wit
 bash install.sh
 ```
 
-The installer runs without `sudo` and puts the extension in your own account. The project can also be installed through [Mt_stack](https://github.com/mikaeltorni/mt_stack), which offers it alongside related Linux desktop tools.
+The installer runs without `sudo` and puts the extension in your own account, in `~/.local/share/gnome-shell/extensions/workspace-window-count@local`. It then turns the extension on in GNOME. Only the `apt install` command above needs `sudo`. The project can also be installed through [Mt_stack](https://github.com/mikaeltorni/mt_stack), which offers it alongside related Linux desktop tools.
 
 ### Check, update and uninstall the extension
 
@@ -80,6 +80,8 @@ gnome-extensions uninstall workspace-window-count@local
 ```
 
 Running `--default` again resets the badge settings to their defaults. After an update, log out and back in so GNOME loads the new code. On X11 you can instead press `Alt+F2`, type `r` and press `Enter`.
+
+Removing the extension keeps your saved badge settings, so they return if you install it again. The [installer reference](docs/installer.md#remove-saved-settings) shows how to delete them.
 
 ## Use the window-count badges
 
@@ -120,6 +122,8 @@ Change these settings in the settings window, through GSettings (GNOME's setting
 | `TWC_BADGE_FONT_SIZE` | `18` | Number size in pixels, 6–64 | `badge-font-size` |
 
 On vertical panels, `bottom-right` moves to the bottom left.
+
+Each variable applies when its component is installed or reconfigured, so it does nothing after installation until you run the installer again. Changes in the settings window or through GSettings apply at once, without a restart.
 
 Set a variable while installing:
 
@@ -176,6 +180,8 @@ component IDs, labels, and defaults without changing desktop settings.
 Read [AGENTS.md](AGENTS.md) and the development guide before contributing. Report problems in the [issue tracker](https://github.com/mikaeltorni/linux_taskbar_window_count/issues).
 
 ## Related GNOME taskbar projects
+
+Both are optional; the badges work without them.
 
 - [Linux Automatic Window Tiling](https://github.com/mikaeltorni/linux_automatic_window_tiling) arranges windows with a shortcut.
 - [Linux Taskbar Monitor](https://github.com/mikaeltorni/linux_taskbar_monitor) shows CPU, memory, disk, network and GPU use in the panel.

@@ -27,7 +27,7 @@ write_getent_mock() {
   cat >"$BIN_DIR/getent" <<EOF
 #!/usr/bin/env bash
 if [[ "\${1:-}" == "passwd" && "\${2:-}" == "\$TEST_TARGET_USER" ]]; then
-  printf '%s\n' "$1"
+  printf 'user:x:1000:1000::%s:/bin/bash\n' "$1"
   exit 0
 fi
 exec /usr/bin/getent "\$@"
@@ -236,15 +236,6 @@ assert_file_exists "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENS
 assert_file_contains "$TARGET_HOME/.local/share/gnome-shell/extensions/$TWC_EXTENSION_UUID/metadata.json" "settings-schema" "metadata.json should declare its settings-schema"
 assert_file_exists "$REPO_ROOT/.log/install.log" "Installer should write a centralized Bash log"
 assert_file_contains "$REPO_ROOT/.log/install.log" "Deploying workspace-window-count@local GNOME Shell extension" "Installer log should include deployment state"
-assert_file_contains "$REPO_ROOT/.log/install.log" "ENTER install_window_count_extension" "Installer log should trace top-level install function"
-if grep -Fq 'wwc_bin "$value"' "$REPO_ROOT/lib/window_count_setup.sh" \
-  && ! grep -Fq "python3" "$REPO_ROOT/lib/window_count_setup.sh" \
-  && ! grep -Fq "gsettings_strv.py" "$REPO_ROOT/lib/window_count_setup.sh"; then
-  PASS=$((PASS + 1))
-else
-  FAIL=$((FAIL + 1))
-  echo "FAIL: installer should use the wwc-tools Rust helper (no Python)"
-fi
 # Default (no-arg, no TTY) run installs all default-on components, each writing
 # its key on the extension schema.
 for KEY in badge-position count-threshold count-all-workspaces badge-text-color badge-background-color badge-font-size; do
@@ -639,11 +630,6 @@ assert {name: fields["on"] for name, fields in components.items()} == expected
 assert components["badge_position"]["favorite"] == 0
 PYCASE
   then PASS=$((PASS + 1)); else FAIL=$((FAIL + 1)); echo "FAIL: flag normalization must agree with installation"; fi
-  CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" TWC_BIN= run_cli_case "portable-$config" --config "$config" --export-selection
-  assert_eq "0" "$CLI_CASE_STATUS" "Portable export should accept supported flag values"
-  assert_cli_unchanged "Portable export $config"
-  assert_eq "$(cat "$TMP_DIR/cli-flags-$config.out")" "$(cat "$TMP_DIR/cli-portable-$config.out")" \
-    "Portable and native exports should agree"
 done
 CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" TWC_BIN="$REPO_ROOT/dist/wwc-tools" \
   run_cli_case flags-install --config flag-values
@@ -671,10 +657,6 @@ for config in invalid-root invalid-components invalid-component-id; do
       PASS=$((PASS + 1))
     fi
   done
-  CLI_CASE_REPO_ROOT="$CONFIG_CASE_REPO" TWC_BIN= run_cli_case "$config-portable" --config "$config" --export-selection
-  assert_eq "1" "$CLI_CASE_STATUS" "Portable export should reject $config"
-  assert_file_contains "$TMP_DIR/cli-$config-portable.err" "ERROR: invalid installation config:" "Malformed portable export should report its error"
-  assert_cli_unchanged "Portable rejection $config"
 done
 
 # Simulate only the root caller boundary. All actual fixture writes remain

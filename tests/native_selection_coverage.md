@@ -7,7 +7,6 @@
 | Wrong operation/default arity and invalid default values | `rejection_statuses_and_state_match_original_contract`: exact 2/1 statuses, immediate public export of seeded on=1/config_value=preserve after every rejected call, file unchanged. |
 | Missing selector/repo/path/defaults | `missing_selection_operands_preserve_state`: status2 for every incomplete shape, immediate populated export and original file bytes. |
 | Structured/nontext values and Unicode | `structured_values_and_unicode_match_original`: null/bool/list/object, arbitrary-size integers, float exponents, Unicode/DEL ASCII serialization and unchanged file. |
-| Native failure cannot execute Python | `test_native_selection.sh`: failed native resolution leaves sentinel absent; standalone resolver auto-load and real native selection twice return first. |
 
 Retain installer resource/dispatch/domain rejection suite and JavaScript tests.
 All homes/repos/settings are isolated or mocked. No extension deployment/reload.

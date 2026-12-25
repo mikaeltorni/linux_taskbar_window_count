@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Centralized Bash logging for linux_taskbar_window_count installers.
+# Centralized Bash logging for the helper build script.
 #
 # Source this file from Bash scripts that need repository-local diagnostics.
 # File logging is best-effort and does not change stdout or stderr contracts;
@@ -39,14 +39,5 @@ if [[ -z "${TWC_LOGGING_SH_LOADED:-}" ]]; then
       *) printf '[%s] %s\n' "${TWC_LOG_COMPONENT:-linux_taskbar_window_count}" "$message" >&2 ;;
     esac
     return 0
-  }
-
-  # wwc_log_call: Record a Bash function boundary in the centralized log.
-  # Arguments: $1 - ENTER or EXIT, $2 - function name, $3... - optional context.
-  # Returns: 0 always.
-  wwc_log_call() {
-    local boundary="${1:-TRACE}" function_name="${2:-unknown}"
-    shift 2 || true
-    wwc_log DEBUG "$boundary $function_name $*"
   }
 fi

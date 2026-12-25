@@ -1,0 +1,21 @@
+linux_taskbar_window_count — component-based installer
+
+Usage:
+  bash install.sh                 Interactive component selection (TTY), else defaults
+  bash install.sh --config NAME   Load installation_configs/NAME.json
+  bash install.sh --default       Install all default-on components
+  bash install.sh --all           Install every component
+  bash install.sh --select a,b,c  Install exactly these component IDs
+  bash install.sh --reconfigure a,b,c  Re-apply selected component settings
+  bash install.sh --uninstall a,b,c    Uninstall selected components
+  bash install.sh --auth          Accept the setup chain's compatibility flag
+  bash install.sh --list-components  List component IDs and labels
+  bash install.sh --list-configurable-components  No nested screens (empty output)
+  bash install.sh --list-select-configure-components  No nested screens (empty output)
+  bash install.sh --list-component-config-values  No nested values (empty output)
+  bash install.sh --configure-component ID  Report no nested screen (status 2)
+  bash install.sh --detect        Show id<TAB>installed|absent state
+  bash install.sh --export-selection  Export resolved selection as JSON
+  bash install.sh --help          Show this help
+
+Components:

@@ -18,23 +18,26 @@
 - `prefs.js` renders the GNOME Extensions settings dialog bound to the schema.
 - `schemas/org.gnome.shell.extensions.workspace-window-count.gschema.xml`
   declares the customizable keys; the installer compiles it on deploy.
-- `installer/components.sh` is the component manifest; `lib/window_count_setup.sh`
-  holds the core deploy plus the per-component configuration functions.
-- `lib/logging.sh` centralizes Bash installer logging to `.log/install.log`.
-- `lib/component_arguments.sh` parses installer options and interactive replies.
-- `lib/component_runtime.sh` handles standalone component selection, saved
-  configurations, receipt tracking, reconfiguration, and uninstall commands.
-- `wwc-tools` (Rust, `src/`) validates saved component selections and parses,
-  de-duplicates, and serializes GSettings string-array values for `install.sh`,
-  logging each run to
-  `.log/gsettings_strv.log`. The installer builds it via
-  `scripts/build_wwc_tools.sh` and invokes it through `lib/wwc_bin.sh`.
+- `install.sh` finds or builds the Rust helper and starts it. Before the first
+  build it answers single read-only options from the files in `installer/`.
+- `installer/components.tsv`, `installer/help.txt` and
+  `installer/default_selection.json` hold the component list, help and default
+  export. The helper embeds the first two; a test keeps the third in sync.
+- `wwc-tools` (Rust, `src/`) is the installer. `src/installer/` parses options,
+  shows the menu, deploys the extension, writes settings and keeps receipts.
+  `src/selection.rs` reads saved selections and `src/gsettings_strv.rs` edits
+  GSettings lists.
+- `scripts/build_wwc_tools.sh` builds the helper with Cargo, Docker or Podman and
+  logs through `lib/logging.sh`.
+- Installer messages go to `.log/install.log` and list edits to
+  `.log/gsettings_strv.log`.
 
 ### Rust helper command
 
 The build entrypoint is `bash scripts/build_wwc_tools.sh`. Its `--print` option
-prints the built binary's absolute path; `--help` shows usage. The resulting
-`dist/wwc-tools` command accepts exactly one string argument and reads the
+prints the built binary's absolute path; `--help` shows usage. The
+`dist/wwc-tools --installer CHECKOUT [OPTIONS]` form is what `install.sh` runs.
+With exactly one string argument, `dist/wwc-tools` edits a list and reads the
 existing array from `CURRENT`:
 
 ```bash
@@ -69,6 +72,8 @@ status 2; diagnostics go to stderr while stdout is reserved for the array.
 node --test tests/*.mjs
 cargo test --locked
 bash tests/test_install.sh
+python3 tests/check_component_contract.py
+python3 tests/check_menu_cli_parity.py
 ```
 
 The installer test uses an isolated home directory and mocked session commands

@@ -1,0 +1,4 @@
+badge_position	Badge corner on each app icon (default bottom-right)	on
+count_threshold	Minimum window count to show the badge (default 2)	on
+workspace_scope	Count current workspace only vs. all workspaces	on
+badge_appearance	Badge colors and font size	on

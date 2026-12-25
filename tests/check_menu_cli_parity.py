@@ -121,6 +121,10 @@ printf '\\n' >> "$EFFECTS"
         ('badge_position','count_threshold','workspace_scope','badge_appearance')},result.stdout
     status,output = run_menu(cancel[2],b'q\r',b'\r')
     assert status == 0 and not (cancel[0]/'.local/share/gnome-shell/extensions').exists(),output
+    ignored = {'TWC_SCHEMA_DIR':'/ignored','TWC_EXTENSION_UUID':'ignored','TWC_SCHEMA_ID':'ignored'}
+    result = subprocess.run(['bash',str(CHECKOUT/'install.sh'),'--uninstall',''],env=cancel[2]|ignored,text=True,capture_output=True)
+    assert result.returncode == 0 and 'Notice: TWC_COUNT_THRESHOLD' in result.stderr,result.stderr
+    assert not any(f'Notice: {name}' in result.stderr for name in ignored),result.stderr
     cancel[2].pop('TWC_BIN')
     build_attempt = temporary/'build-attempt'
     cancel[2]['BUILD_ATTEMPT'] = str(build_attempt)

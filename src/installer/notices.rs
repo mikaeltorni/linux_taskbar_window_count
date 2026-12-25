@@ -4,7 +4,7 @@ use super::target::{variable, Target};
 use std::fs;
 use std::process::{Command, Stdio};
 
-const VARIABLES: [&str; 14] = [
+const VARIABLES: [&str; 11] = [
     "TWC_BIN",
     "TWC_RUST_IMAGE",
     "TWC_LOG_DIR",
@@ -16,9 +16,6 @@ const VARIABLES: [&str; 14] = [
     "TWC_BADGE_TEXT_COLOR",
     "TWC_BADGE_BACKGROUND_COLOR",
     "TWC_BADGE_FONT_SIZE",
-    "TWC_SCHEMA_DIR",
-    "TWC_EXTENSION_UUID",
-    "TWC_SCHEMA_ID",
 ];
 
 /// Find a variable's last assignment in shell-style text.

@@ -236,26 +236,32 @@ fn python_text(value: &Value, nested: bool) -> String {
     }
 }
 
-/// Print selected component IDs in manifest order.
-/// Parameters: selection - parsed manifest and configuration path.
-/// Returns: success or configuration validation/read failure.
-fn selected(selection: &Selection<'_>) -> Result<(), String> {
-    for (id, values) in resolve(selection.config_path, &selection.defaults)? {
-        if values.get("on").and_then(Value::as_i64) == Some(1) {
-            println!("{id}");
-        }
-    }
-    Ok(())
+/// Resolve enabled component IDs in manifest order.
+/// Parameters: config_path - optional JSON file; defaults - ordered manifest flags.
+/// Returns: enabled IDs or configuration validation/read failure.
+pub fn enabled_ids(
+    config_path: &str,
+    defaults: &Map<String, Value>,
+) -> Result<Vec<String>, String> {
+    Ok(resolve(config_path, defaults)?
+        .into_iter()
+        .filter(|(_, values)| values.get("on").and_then(Value::as_i64) == Some(1))
+        .map(|(id, _)| id)
+        .collect())
 }
 
 /// Export normalized standalone JSON with the original ASCII escaping.
-/// Parameters: selection - parsed repository, manifest and configuration path.
-/// Returns: success or configuration validation/read/serialization failure.
-fn export(selection: &Selection<'_>) -> Result<(), String> {
-    let components = resolve(selection.config_path, &selection.defaults)?;
+/// Parameters: repo - owner name; config_path - optional JSON file; defaults - ordered manifest flags.
+/// Returns: JSON document or configuration validation/read/serialization failure.
+pub fn export_json(
+    repo: &str,
+    config_path: &str,
+    defaults: &Map<String, Value>,
+) -> Result<String, String> {
+    let components = resolve(config_path, defaults)?;
     let mut root = Map::new();
     root.insert("components".into(), Value::Object(components));
-    root.insert("repo".into(), json!(selection.repo));
+    root.insert("repo".into(), json!(repo));
     root.insert("schema_version".into(), json!(1));
     root.insert("scope".into(), json!("standalone"));
     let text =
@@ -270,8 +276,7 @@ fn export(selection: &Selection<'_>) -> Result<(), String> {
             }
         }
     }
-    println!("{ascii}");
-    Ok(())
+    Ok(ascii)
 }
 
 /// Dispatch parsed selection operations while preserving public output and status.
@@ -286,8 +291,12 @@ pub fn run(args: &[String]) -> i32 {
         }
     };
     let result = match selection.operation {
-        Operation::Selected => selected(&selection),
-        Operation::Export => export(&selection),
+        Operation::Selected => enabled_ids(selection.config_path, &selection.defaults)
+            .map(|ids| ids.iter().for_each(|id| println!("{id}"))),
+        Operation::Export => {
+            export_json(selection.repo, selection.config_path, &selection.defaults)
+                .map(|document| println!("{document}"))
+        }
     };
     match result {
         Ok(()) => 0,

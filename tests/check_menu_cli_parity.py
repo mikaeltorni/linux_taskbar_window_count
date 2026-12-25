@@ -119,15 +119,22 @@ printf '\\n' >> "$EFFECTS"
     assert result.returncode == 0,(result.stdout,result.stderr)
     assert set(result.stdout.splitlines()) == {f'{name}\tinstalled' for name in
         ('badge_position','count_threshold','workspace_scope','badge_appearance')},result.stdout
+    status,output = run_menu(cancel[2],b'q\r',b'\r')
+    assert status == 0 and not (cancel[0]/'.local/share/gnome-shell/extensions').exists(),output
     cancel[2].pop('TWC_BIN')
-    build_attempt = temporary/'cancel-build-attempt'
+    build_attempt = temporary/'build-attempt'
     cancel[2]['BUILD_ATTEMPT'] = str(build_attempt)
     builder = CHECKOUT/'scripts/build_wwc_tools.sh'
     builder.parent.mkdir()
     builder.write_text('#!/bin/bash\nprintf attempted > "$BUILD_ATTEMPT"\nprintf "Build unavailable\\n" >&2\nexit 1\n')
-    builder.chmod(0o755)
-    status,output = run_menu(cancel[2],b'q\r',b'\r')
-    assert status == 0 and not cancel[1].read_text(),output
-    assert not build_attempt.exists(),output
+    for query in ('--list-components','--help','--detect','--export-selection','--list-configurable-components'):
+        command = ['bash',str(CHECKOUT/'install.sh'),'--auth',query]
+        unbuilt = subprocess.run(command,env=cancel[2],text=True,capture_output=True)
+        built = subprocess.run(command,env=cancel[2]|{'TWC_BIN':str(ROOT/'dist/wwc-tools')},text=True,capture_output=True)
+        assert (unbuilt.returncode,unbuilt.stdout) == (0,built.stdout),(query,unbuilt.stdout,unbuilt.stderr)
+        assert not build_attempt.exists(),query
+    result = subprocess.run(['bash',str(CHECKOUT/'install.sh'),'--default'],env=cancel[2],text=True,capture_output=True)
+    assert result.returncode == 1 and 'Build unavailable' in result.stderr,(result.stdout,result.stderr)
+    assert build_attempt.exists()
     assert not (cancel[0]/'.local/share/gnome-shell/extensions').exists()
-print('PASS: identical menu/CLI install and removal effects, unchanged config, cancellation and no core redeploy for removal')
+print('PASS: identical menu/CLI install and removal effects, unchanged config, cancellation, no core redeploy for removal, and queries without a build')

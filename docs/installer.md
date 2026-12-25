@@ -74,8 +74,8 @@ name in `installation_configs/`, with or without the `.json` suffix. The
 
 In the line menu, Enter selects defaults from the displayed configuration
 file, `-` selects no installation components, and `q` cancels. Enter
-removal IDs at the second prompt. Opening or cancelling the menu requires
-no native helper build. A confirmed selection resolves the configuration
+removal IDs at the second prompt. The first run builds the installer helper
+before the menu opens; cancelling the menu changes no settings. A confirmed selection resolves the configuration
 before applying changes. An empty `--uninstall ""` is a no-op, and
 removal-only requests skip core deployment.
 User configuration and other installed components are retained.
@@ -155,19 +155,20 @@ org.gnome.shell enabled-extensions
 ## Dependencies
 
 The extension and installer are self-contained. Component selection, command
-handling, and install receipts use the bundled `lib/component_runtime.sh`.
+handling, and install receipts are part of the bundled Rust helper, `wwc-tools`.
 A standalone checkout installs without downloading another repository or
 requiring access to a private installer framework.
 
 Installation requires a running GNOME Shell desktop and the target user's
-session bus and `gsettings`. The bundled Rust helper resolves configuration and
-selection JSON and can be built with Cargo 1.75 or newer. `glib-compile-schemas`
+session bus and `gsettings`. `install.sh` builds the helper with Cargo 1.75 or
+newer, and builds it again only when its sources change. `glib-compile-schemas`
 (package `libglib2.0-bin`) enables live settings and the preferences dialog.
 `Cargo.lock` uses format 3 so Ubuntu 24.04's packaged Cargo 1.75 can read it.
 Docker/Podman can build `wwc-tools` when Cargo is unavailable; an existing fresh
-helper binary also works without a toolchain. `--export-selection` uses Python 3
-or an available native helper and performs no build, including with a named
-configuration. JavaScript tests require Node.js 18.19 or newer, and the
+helper binary also works without a toolchain. `--help`, `--detect`,
+`--export-selection` and the list options work on their own before the first
+build. Combined options, such as `--config NAME --export-selection`, need the
+helper and build it when it is missing. JavaScript tests require Node.js 18.19 or newer, and the
 installer tests require Python 3. The extension requires neither runtime.
 
 If `glib-compile-schemas` is missing, the core deploy still completes and the

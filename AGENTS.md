@@ -13,3 +13,13 @@ facts:
 
 Verify the clean-install path with tests or structural validation before
 committing.
+
+## GNOME Shell extension reload
+
+Editing `workspace-window-count@local` extension files requires deploying them
+and reloading GNOME Shell before finishing so the live panel loads the new
+code. Follow the `linux-configuration` skill: on X11, always run
+`"$HOME/.local/bin/gnome-shell-reload"` (plays the audible warning beeps before
+requesting an in-place restart; pre-approved without asking first); on Wayland,
+report that logout/login is required. Never skip the reload after deploying
+extension edits and never bypass the warning script.

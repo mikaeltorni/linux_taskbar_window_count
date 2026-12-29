@@ -100,7 +100,11 @@ ensure_cargo_on_path() {
   command -v cargo >/dev/null 2>&1
 }
 
+# Build and install using local Cargo.
+# Parameters: none
+# Returns: zero on success or a nonzero failure status.
 build_with_cargo() {
+  printf '%s\n' "build_with_cargo parameters=none" >&2
   wwc_log_stderr INFO "Building with local cargo…"
   (
     cd "$REPO_ROOT"
@@ -108,6 +112,9 @@ build_with_cargo() {
   )
   mkdir -p "$DIST_DIR"
   install -m 0755 "$TARGET_BIN" "$DIST_BIN"
+  local status=$?
+  printf '%s\n' "build_with_cargo result=$status" >&2
+  return "$status"
 }
 
 container_engine() {
@@ -120,10 +127,15 @@ container_engine() {
   fi
 }
 
+# Build and install using the available container engine.
+# Parameters: none
+# Returns: zero on success or a nonzero failure status.
 build_with_container() {
+  printf '%s\n' "build_with_container parameters=none" >&2
   local engine
   engine="$(container_engine)" || {
     wwc_log_stderr ERROR "Neither docker nor podman is available for containerized build."
+    printf '%s\n' "build_with_container result=1" >&2
     return 1
   }
   wwc_log_stderr INFO "Building with $engine ($RUST_IMAGE)…"
@@ -137,9 +149,16 @@ build_with_container() {
     "$RUST_IMAGE" \
     cargo build --locked --release --bin wwc-tools
   install -m 0755 "$TARGET_BIN" "$DIST_BIN"
+  local status=$?
+  printf '%s\n' "build_with_container result=$status" >&2
+  return "$status"
 }
 
+# Select a build route and report the resulting executable.
+# Parameters: none
+# Returns: zero on success or a nonzero failure status.
 main() {
+  printf '%s\n' "main parameters=none" >&2
   if ensure_cargo_on_path; then
     build_with_cargo
   elif dist_is_fresh; then
@@ -172,6 +191,9 @@ main() {
   else
     wwc_log_stderr INFO "Ready: $DIST_BIN"
   fi
+  local status=$?
+  printf '%s\n' "main result=$status" >&2
+  return "$status"
 }
 
 main "$@"

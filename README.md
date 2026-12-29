@@ -54,6 +54,8 @@ sudo apt install -y cargo libglib2.0-bin
 
 No account, key or other repository is needed.
 
+If Cargo is unavailable, the installer can reuse a current `dist/wwc-tools` or build with Docker or Podman. It can reuse a current `target/release/wwc-tools` only when neither container engine is available. A failed build or copy stops installation and leaves the previous helper intact.
+
 ## Install the GNOME Shell window-count extension
 
 The [quickstart](#gnome-taskbar-window-count-quickstart) installs everything with default settings. To choose features from a menu, run:

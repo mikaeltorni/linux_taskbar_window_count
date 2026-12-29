@@ -79,7 +79,7 @@ gnome-extensions disable workspace-window-count@local
 gnome-extensions uninstall workspace-window-count@local
 ```
 
-Running `--default` again resets the badge settings to their defaults. After an update, log out and back in so GNOME loads the new code. On X11 you can instead press `Alt+F2`, type `r` and press `Enter`.
+Running `--default` again resets the badge settings to their defaults. After an update, log out and back in so GNOME loads the new code. On X11, if the managed reload helper is installed, you can run `"$HOME/.local/bin/gnome-shell-reload"` instead. It sounds a warning before restarting GNOME Shell in place.
 
 Removing the extension keeps your saved badge settings, so they return if you install it again. The [installer reference](docs/installer.md#remove-saved-settings) shows how to delete them.
 

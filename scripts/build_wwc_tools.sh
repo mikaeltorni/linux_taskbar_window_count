@@ -61,16 +61,19 @@ reclaim_build_artifacts_for_invoker() {
 
 have_binary() { [ -x "$1" ]; }
 
-sources_newer_than_dist() {
-  local bin="$DIST_BIN" newest
-  [ -f "$bin" ] || return 0
-  newest="$(find "$REPO_ROOT/src" "$REPO_ROOT/Cargo.toml" "$REPO_ROOT/Cargo.lock" \
-    -type f -newer "$bin" 2>/dev/null | head -1 || true)"
-  [ -n "$newest" ]
-}
-
-dist_is_fresh() {
-  have_binary "$DIST_BIN" && ! sources_newer_than_dist
+# Require an executable with no newer sources and a successful source scan.
+# Parameters: $1 - candidate binary path.
+# Returns: zero only when the binary is current.
+binary_is_fresh() {
+  printf 'binary_is_fresh bin=%s\n' "$1" >&2
+  local newer status=1
+  if [[ -f "$1" && -x "$1" ]] &&
+     newer="$(find "$REPO_ROOT/src" "$REPO_ROOT/Cargo.toml" "$REPO_ROOT/Cargo.lock" \
+       -type f -newer "$1" -print -quit)" && [[ -z "$newer" ]]; then
+    status=0
+  fi
+  printf 'binary_is_fresh result=%s\n' "$status" >&2
+  return "$status"
 }
 
 # ensure_cargo_on_path — Prefer rustup cargo when present. When HOME is a
@@ -100,7 +103,7 @@ ensure_cargo_on_path() {
   command -v cargo >/dev/null 2>&1
 }
 
-# Build and install using local Cargo.
+# Build using local Cargo.
 # Parameters: none
 # Returns: zero on success or a nonzero failure status.
 build_with_cargo() {
@@ -110,8 +113,6 @@ build_with_cargo() {
     cd "$REPO_ROOT"
     cargo build --locked --release --bin wwc-tools
   )
-  mkdir -p "$DIST_DIR"
-  install -m 0755 "$TARGET_BIN" "$DIST_BIN"
   local status=$?
   printf '%s\n' "build_with_cargo result=$status" >&2
   return "$status"
@@ -127,17 +128,26 @@ container_engine() {
   fi
 }
 
-# Build and install using the available container engine.
+# Publish a fully copied executable by replacing the destination atomically.
 # Parameters: none
-# Returns: zero on success or a nonzero failure status.
+# Returns: zero after publication or a nonzero staging or rename status.
+publish_target() (
+  printf '%s\n' "publish_target parameters=none" >&2
+  mkdir -p "$DIST_DIR"
+  local staged
+  staged="$(mktemp "$DIST_DIR/.wwc-tools.XXXXXXXX")"
+  trap 'rm -f -- "$staged"' EXIT
+  install -m 0755 "$TARGET_BIN" "$staged"
+  mv -fT -- "$staged" "$DIST_BIN"
+  printf '%s\n' "publish_target result=0" >&2
+)
+
+# Build using the selected container engine.
+# Parameters: $1 - detected engine command.
+# Returns: zero after a successful container build or a nonzero failure status.
 build_with_container() {
-  printf '%s\n' "build_with_container parameters=none" >&2
-  local engine
-  engine="$(container_engine)" || {
-    wwc_log_stderr ERROR "Neither docker nor podman is available for containerized build."
-    printf '%s\n' "build_with_container result=1" >&2
-    return 1
-  }
+  printf 'build_with_container engine=%s\n' "$1" >&2
+  local engine="$1"
   wwc_log_stderr INFO "Building with $engine ($RUST_IMAGE)…"
   mkdir -p "$DIST_DIR" "$REPO_ROOT/target"
   "$engine" run --rm \
@@ -148,7 +158,6 @@ build_with_container() {
     -w /src \
     "$RUST_IMAGE" \
     cargo build --locked --release --bin wwc-tools
-  install -m 0755 "$TARGET_BIN" "$DIST_BIN"
   local status=$?
   printf '%s\n' "build_with_container result=$status" >&2
   return "$status"
@@ -159,21 +168,22 @@ build_with_container() {
 # Returns: zero on success or a nonzero failure status.
 main() {
   printf '%s\n' "main parameters=none" >&2
+  local engine
   if ensure_cargo_on_path; then
     build_with_cargo
-  elif dist_is_fresh; then
+    publish_target
+  elif binary_is_fresh "$DIST_BIN"; then
     wwc_log_stderr INFO "Using existing $DIST_BIN (cargo unavailable; sources not newer)"
-  elif build_with_container; then
-    :
+  elif engine="$(container_engine)"; then
+    build_with_container "$engine"
+    publish_target
   elif have_binary "$TARGET_BIN"; then
-    if find "$REPO_ROOT/src" "$REPO_ROOT/Cargo.toml" "$REPO_ROOT/Cargo.lock" \
-         -type f -newer "$TARGET_BIN" 2>/dev/null | head -1 | grep -q .; then
+    if ! binary_is_fresh "$TARGET_BIN"; then
       wwc_log_stderr ERROR "Cannot promote stale $TARGET_BIN (sources are newer; install cargo or docker/podman)."
       exit 1
     fi
     wwc_log_stderr WARN "Promoting existing $TARGET_BIN without rebuild (no cargo/container)"
-    mkdir -p "$DIST_DIR"
-    install -m 0755 "$TARGET_BIN" "$DIST_BIN"
+    publish_target
   else
     wwc_log_stderr ERROR "Cannot build wwc-tools: install cargo (rustup or apt install cargo) or docker/podman."
     exit 1
@@ -196,4 +206,4 @@ main() {
   return "$status"
 }
 
-main "$@"
+main
